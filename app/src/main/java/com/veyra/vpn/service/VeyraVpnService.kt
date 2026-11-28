@@ -21,8 +21,12 @@ import com.veyra.vpn.data.subscription.XrayConfigBuilder
 import com.veyra.vpn.data.vpn.NetworkMonitor
 import com.veyra.vpn.data.vpn.VpnRuntime
 import com.veyra.vpn.data.vpn.XrayEngine
+import com.veyra.vpn.domain.model.AppPreferences
 import com.veyra.vpn.domain.model.Server
+import com.veyra.vpn.domain.model.TunnelPlan
+import com.veyra.vpn.domain.model.TunnelPlanner
 import com.veyra.vpn.domain.model.VpnPhase
+import com.veyra.vpn.domain.repository.PreferencesRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -132,9 +136,10 @@ class VeyraVpnService : VpnService() {
                 return
             }
             XrayEngine.initialize(this)
-            val config = XrayConfigBuilder.build(server)
+            val preferences = appPreferences()
+            val config = XrayConfigBuilder.build(server, bypassLan = preferences.bypassLan)
             if (!isCurrent(token)) return
-            fd = establishTun()
+            fd = establishTun(TunnelPlanner.plan(preferences, packageName))
             if (!isCurrent(token)) {
                 runCatching { fd?.close() }
                 return
@@ -194,7 +199,10 @@ class VeyraVpnService : VpnService() {
         try {
             runCatching { if (controller.isRunning) controller.stopLoop() }
             if (!running) return
-            val config = XrayConfigBuilder.build(server)
+            // Rebuild with fresh settings so a preference change made while connected is
+            // picked up on the next reload as well.
+            val preferences = appPreferences()
+            val config = XrayConfigBuilder.build(server, bypassLan = preferences.bypassLan)
             controller.startLoop(config, tun.fd)
             if (!controller.isRunning) {
                 throw IllegalStateException("Xray-core did not resume after the network changed.")
@@ -209,20 +217,33 @@ class VeyraVpnService : VpnService() {
 
     private fun isCurrent(token: Int): Boolean = token == generation
 
-    private fun establishTun(): ParcelFileDescriptor {
+    /**
+     * Reads the current user preferences. The service runs in the same process as Koin's
+     * singletons, so the eagerly collected StateFlow is always populated; on the off chance
+     * Koin is unavailable, fall back to defaults (tunnel everything, automatic DNS).
+     */
+    private fun appPreferences(): AppPreferences = try {
+        org.koin.core.context.GlobalContext.get().get<PreferencesRepository>().preferences.value
+    } catch (_: Exception) {
+        AppPreferences()
+    }
+
+    private fun establishTun(plan: TunnelPlan): ParcelFileDescriptor {
         val builder = Builder()
             .setSession(getString(R.string.app_name))
             .setMtu(1500)
             .addAddress("10.10.10.2", 32)
             .addRoute("0.0.0.0", 0)
-            .addDnsServer("1.1.1.1")
-            .addDnsServer("8.8.8.8")
-        runCatching {
-            builder.addAddress("fd00:1:fd00:1:fd00:1:fd00:1", 128)
-            builder.addRoute("::", 0)
-            builder.addDnsServer("2606:4700:4700::1111")
+        plan.dnsServers.forEach { server -> runCatching { builder.addDnsServer(server) } }
+        if (plan.ipv6Enabled) {
+            runCatching {
+                builder.addAddress("fd00:1:fd00:1:fd00:1:fd00:1", 128)
+                builder.addRoute("::", 0)
+                plan.ipv6DnsServers.forEach { server -> runCatching { builder.addDnsServer(server) } }
+            }
         }
-        runCatching { builder.addDisallowedApplication(packageName) }
+        plan.disallowedApps.forEach { app -> runCatching { builder.addDisallowedApplication(app) } }
+        plan.allowedApps?.forEach { app -> runCatching { builder.addAllowedApplication(app) } }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) runCatching { builder.setMetered(false) }
         return builder.establish()
             ?: throw IllegalStateException("Android refused to create the VPN interface. Turn off any other VPN and try again.")

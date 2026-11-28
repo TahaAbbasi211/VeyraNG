@@ -10,7 +10,12 @@ object XrayConfigBuilder {
 
     private const val USER_LEVEL = 8
 
-    fun build(server: Server, includeTun: Boolean = true): String {
+    /**
+     * @param includeTun whether the tun inbound is included (false for delay probes).
+     * @param bypassLan when true, private/LAN IP ranges are routed to the direct outbound
+     *   ("bypass local network" setting); when false they go through the proxy.
+     */
+    fun build(server: Server, includeTun: Boolean = true, bypassLan: Boolean = true): String {
         val proxy = ProxyLinkParser.parse(server.rawLink)
             ?: throw IllegalArgumentException("This server has no valid share link. Remove it and import the subscription again.")
         proxy.unsupportedReason?.let { throw IllegalArgumentException(it) }
@@ -40,20 +45,30 @@ object XrayConfigBuilder {
         outbounds.put(JSONObject().put("tag", "block").put("protocol", "blackhole").put("settings", JSONObject()))
         root.put("outbounds", outbounds)
 
-        root.put("routing", JSONObject()
-            .put("domainStrategy", "AsIs")
-            .put("rules", JSONArray().put(JSONObject()
-                .put("type", "field")
-                .put("outboundTag", "direct")
-                .put("ip", JSONArray()
-                    .put("10.0.0.0/8")
-                    .put("172.16.0.0/12")
-                    .put("192.168.0.0/16")
-                    .put("127.0.0.0/8")
-                    .put("169.254.0.0/16")
-                    .put("::1/128")
-                    .put("fc00::/7")
-                    .put("fe80::/10")))))
+        val routing = JSONObject().put("domainStrategy", "AsIs")
+        if (bypassLan) {
+            routing.put(
+                "rules",
+                JSONArray().put(
+                    JSONObject()
+                        .put("type", "field")
+                        .put("outboundTag", "direct")
+                        .put(
+                            "ip",
+                            JSONArray()
+                                .put("10.0.0.0/8")
+                                .put("172.16.0.0/12")
+                                .put("192.168.0.0/16")
+                                .put("127.0.0.0/8")
+                                .put("169.254.0.0/16")
+                                .put("::1/128")
+                                .put("fc00::/7")
+                                .put("fe80::/10"),
+                        ),
+                ),
+            )
+        }
+        root.put("routing", routing)
 
         return root.toString()
     }

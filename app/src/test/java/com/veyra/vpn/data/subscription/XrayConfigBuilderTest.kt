@@ -82,4 +82,30 @@ class XrayConfigBuilderTest {
     fun `reality without public key is rejected`() {
         XrayConfigBuilder.build(server("vless://uuid@1.2.3.4:443?security=reality#Bad"))
     }
+
+    @Test
+    fun `bypassLan routes private ranges to direct outbound`() {
+        val config = JSONObject(
+            XrayConfigBuilder.build(
+                server("trojan://pass@example.com:443#Node"),
+                bypassLan = true,
+            ),
+        )
+        val rule = config.getJSONObject("routing").getJSONArray("rules").getJSONObject(0)
+        assertEquals("direct", rule.getString("outboundTag"))
+        val ips = rule.getJSONArray("ip")
+        assertEquals("192.168.0.0/16", ips.getString(2))
+        assertTrue(ips.length() >= 8)
+    }
+
+    @Test
+    fun `without bypassLan no routing rules are generated`() {
+        val config = JSONObject(
+            XrayConfigBuilder.build(
+                server("trojan://pass@example.com:443#Node"),
+                bypassLan = false,
+            ),
+        )
+        assertEquals(0, config.getJSONObject("routing").getJSONArray("rules").length())
+    }
 }
