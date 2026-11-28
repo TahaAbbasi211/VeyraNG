@@ -2,6 +2,7 @@ package com.veyra.vpn.data.subscription
 
 import com.veyra.vpn.domain.model.ProxyProtocol
 import com.veyra.vpn.domain.model.Server
+import com.veyra.vpn.domain.model.ServerOrigin
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.net.URI
@@ -49,7 +50,7 @@ object ProxyLinkParser {
 
     fun parse(rawLink: String): ParsedProxy? {
         val link = rawLink.trim()
-        if (link.isEmpty() || supportedSchemes.none { link.startsWith(it, ignoreCase = true) }) return null
+        if (link.isEmpty()) return null
         return runCatching {
             when {
                 link.startsWith("vless://", true) -> parseVless(link)
@@ -57,12 +58,17 @@ object ProxyLinkParser {
                 link.startsWith("trojan://", true) -> parseTrojan(link)
                 link.startsWith("ss://", true) -> parseShadowsocks(link)
                 link.startsWith("hysteria2://", true) || link.startsWith("hy2://", true) -> parseHysteria2(link)
+                link.startsWith("socks5://", true) || link.startsWith("socks://", true) -> parseSocks(link)
+                link.startsWith("wireguard://", true) -> parseWireguard(link)
+                // A bare http:// URL is only a proxy when it has an explicit port and no
+                // path/query beyond the tls flag; anything else belongs to subscriptions.
+                link.startsWith("http://", true) -> parseHttpProxy(link)
                 else -> null
             }
         }.getOrNull()
     }
 
-    fun toServer(proxy: ParsedProxy): Server {
+    fun toServer(proxy: ParsedProxy, origin: ServerOrigin = ServerOrigin.SUBSCRIPTION): Server {
         val unsupported = proxy.unsupportedReason ?: if (!proxy.pinSha256.isNullOrBlank()) {
             "Certificate pinning (pinSHA256) is not supported by this client."
         } else {
@@ -80,6 +86,7 @@ object ProxyLinkParser {
             host = proxy.host,
             port = proxy.port,
             unsupportedReason = unsupported,
+            origin = origin,
         )
     }
 
@@ -192,8 +199,7 @@ object ProxyLinkParser {
         )
     }
 
-    private fun parseHysteria2(link: String): ParsedProxy? {
-        val uri = uriOf(link) ?: return null
+    private fun parseHysteria2(link: String): ParsedProxy? {        val uri = uriOf(link) ?: return null
         val host = hostOf(uri, link) ?: return null
         val port = portOf(uri, link, 443)
         val query = queryOf(uri)
@@ -216,6 +222,131 @@ object ProxyLinkParser {
             mport = query["mport"],
             pinSha256 = query["pinSHA256"],
         )
+    }
+
+    /** socks:// and socks5:// share links: [user:pass@]host:port. */
+    private fun parseSocks(link: String): ParsedProxy? {
+        val uri = uriOf(link) ?: return null
+        val host = hostOf(uri, link) ?: return null
+        val port = portOf(uri, link, 1080)
+        return ParsedProxy(
+            protocol = ProxyProtocol.SOCKS,
+            name = nameOf(uri, host, port),
+            host = host,
+            port = port,
+            rawLink = link,
+            credential = decode(uri.rawUserInfo.orEmpty()),
+            method = "socks5",
+            transport = "tcp",
+            security = "none",
+        )
+    }
+
+    /**
+     * http:// only when it is clearly a proxy: explicit port, no path, and the query at
+     * most carries the tls flag (added by the in-app "Add HTTP proxy" form).
+     */
+    private fun parseHttpProxy(link: String): ParsedProxy? {
+        val uri = uriOf(link) ?: return null
+        val host = hostOf(uri, link) ?: return null
+        val port = portOf(uri, link, -1)
+        if (port !in 1..65535) return null
+        if (!uri.rawPath.isNullOrBlank() && uri.rawPath != "/") return null
+        val tls = uri.rawQuery?.equals("tls=1", true) == true
+        if (!uri.rawQuery.isNullOrBlank() && !tls) return null
+        return ParsedProxy(
+            protocol = ProxyProtocol.HTTP,
+            name = nameOf(uri, host, port),
+            host = host,
+            port = port,
+            rawLink = link,
+            credential = decode(uri.rawUserInfo.orEmpty()),
+            method = "http",
+            transport = "tcp",
+            security = if (tls) "tls" else "none",
+        )
+    }
+
+    /**
+     * wireguard:// with our documented query shape:
+     * wireguard://host:port?privateKey=..&publicKey=..&address=a%2F32&preSharedKey=..&reserved=1%2C2%2C3&dns=..
+     * Field reuse inside ParsedProxy: credential=privateKey, publicKey=peer key,
+     * path=interface addresses, extra=reserved, serviceName=dns, obfs=preSharedKey.
+     */
+    private fun parseWireguard(link: String): ParsedProxy? {
+        val uri = uriOf(link) ?: return null
+        val host = hostOf(uri, link) ?: return null
+        val port = portOf(uri, link, 51820)
+        val query = queryOf(uri)
+        val privateKey = query["privateKey"] ?: return null
+        val publicKey = query["publicKey"] ?: return null
+        if (publicKey.isBlank()) return null
+        return ParsedProxy(
+            protocol = ProxyProtocol.WIREGUARD,
+            name = nameOf(uri, host, port),
+            host = host,
+            port = port,
+            rawLink = link,
+            credential = privateKey,
+            method = "wireguard",
+            transport = "wireguard",
+            security = "none",
+            publicKey = publicKey,
+            path = query["address"],
+            serviceName = query["dns"],
+            obfs = query["preSharedKey"],
+            extra = query["reserved"],
+        )
+    }
+
+    /** Parses a WireGuard .conf file and synthesizes a parseable wireguard:// link. */
+    fun parseWireguardConf(text: String, suggestedName: String): ParsedProxy? {
+        var privateKey: String? = null
+        var address: String? = null
+        var dns: String? = null
+        var publicKey: String? = null
+        var preShared: String? = null
+        var endpoint: String? = null
+        var reserved: String? = null
+        var section = ""
+        text.lines().forEach { rawLine ->
+            val line = rawLine.trim()
+            when {
+                line.startsWith("[") -> section = line
+                line.contains("=") && section.equals("[Interface]", true) -> {
+                    val key = line.substringBefore('=').trim().lowercase()
+                    val value = line.substringAfter('=').trim()
+                    when (key) {
+                        "privatekey" -> privateKey = value
+                        "address" -> address = value
+                        "dns" -> dns = value
+                    }
+                }
+                line.contains("=") && section.equals("[Peer]", true) -> {
+                    val key = line.substringBefore('=').trim().lowercase()
+                    val value = line.substringAfter('=').trim()
+                    when (key) {
+                        "publickey" -> publicKey = value
+                        "presharedkey" -> preShared = value
+                        "endpoint" -> endpoint = value
+                        "reserved" -> reserved = value
+                    }
+                }
+            }
+        }
+        if (privateKey.isNullOrBlank() || publicKey.isNullOrBlank() || endpoint.isNullOrBlank()) return null
+        val hostPort = splitHostPort(endpoint) ?: return null
+        fun enc(value: String): String = java.net.URLEncoder.encode(value, "UTF-8")
+        val query = buildString {
+            append("privateKey=").append(enc(privateKey))
+            append("&publicKey=").append(enc(publicKey))
+            address?.let { append("&address=").append(enc(it)) }
+            preShared?.let { append("&preSharedKey=").append(enc(it)) }
+            reserved?.let { append("&reserved=").append(enc(it)) }
+            dns?.let { append("&dns=").append(enc(it)) }
+        }
+        val name = enc(suggestedName.ifBlank { "WireGuard" })
+        return parseWireguard("wireguard://${hostPort.first}:${hostPort.second}?$query#$name")
     }
 
     private fun parseVmess(link: String): ParsedProxy? {

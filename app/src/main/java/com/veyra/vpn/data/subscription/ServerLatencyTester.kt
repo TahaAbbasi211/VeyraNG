@@ -17,6 +17,8 @@ class ServerLatencyTester(private val context: Context) {
 
     suspend fun test(server: Server): Int? {
         if (server.unsupportedReason != null) return null
+        // WireGuard is UDP; a TCP connect says nothing meaningful about its latency.
+        if (server.protocol == ProxyProtocol.WIREGUARD) return null
         if (server.protocol == ProxyProtocol.HYSTERIA2) {
             return coreMutex.withLock {
                 withContext(Dispatchers.IO) {

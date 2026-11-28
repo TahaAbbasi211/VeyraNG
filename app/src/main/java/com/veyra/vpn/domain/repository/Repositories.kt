@@ -24,10 +24,19 @@ interface ServerRepository {
 
     fun selectServer(serverId: String)
     fun selectAuto()
+    suspend fun addManualLinks(links: List<String>, originName: String = "Manual"): ManualImportResult
+    suspend fun addManualConf(confText: String, suggestedName: String): ManualImportResult
+    suspend fun renameManual(serverId: String, name: String)
+    suspend fun deleteManual(serverId: String)
     suspend fun testAll(): Boolean
     suspend fun importSubscription(url: String, preserveSelection: Boolean = false): SubscriptionImportResult
     suspend fun refreshSubscription(): SubscriptionImportResult
     suspend fun clearSubscription()
+}
+
+sealed interface ManualImportResult {
+    data class Success(val added: Int, val duplicates: Int, val invalid: Int) : ManualImportResult
+    data class Failure(val message: String) : ManualImportResult
 }
 
 sealed interface SubscriptionImportResult {

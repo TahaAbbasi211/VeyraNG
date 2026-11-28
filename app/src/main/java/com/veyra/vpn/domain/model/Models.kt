@@ -2,7 +2,10 @@ package com.veyra.vpn.domain.model
 
 import java.util.Locale
 
-enum class ProxyProtocol { VLESS, VMESS, TROJAN, SHADOWSOCKS, HYSTERIA2, TUIC }
+enum class ProxyProtocol { VLESS, VMESS, TROJAN, SHADOWSOCKS, HYSTERIA2, TUIC, SOCKS, HTTP, WIREGUARD }
+
+/** Where a server entry came from: the subscription, or a manual add by the user. */
+enum class ServerOrigin { SUBSCRIPTION, MANUAL }
 
 data class Server(
     val id: String,
@@ -18,6 +21,7 @@ data class Server(
     val port: Int = 0,
     /** Non-null when the link parsed but Xray cannot run this variant. */
     val unsupportedReason: String? = null,
+    val origin: ServerOrigin = ServerOrigin.SUBSCRIPTION,
 )
 
 enum class VpnPhase { DISCONNECTED, CONNECTING, CONNECTED, DISCONNECTING, ERROR }

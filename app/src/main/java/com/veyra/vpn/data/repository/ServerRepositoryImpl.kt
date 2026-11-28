@@ -6,14 +6,17 @@ import com.veyra.vpn.data.subscription.ServerLatencyTester
 import com.veyra.vpn.data.subscription.SubscriptionDecoder
 import com.veyra.vpn.data.subscription.SubscriptionFetcher
 import com.veyra.vpn.data.subscription.FetchResult
+import com.veyra.vpn.data.subscription.ImportAnalyzer
 import com.veyra.vpn.data.subscription.SubscriptionStore
 import com.veyra.vpn.data.subscription.SubscriptionUserInfo
 import com.veyra.vpn.domain.model.LogEvent
 import com.veyra.vpn.domain.model.Server
+import com.veyra.vpn.domain.model.ServerOrigin
 import com.veyra.vpn.domain.model.SubscriptionInfo
 import com.veyra.vpn.domain.model.ServerSelector
 import com.veyra.vpn.domain.repository.LogRepository
 import com.veyra.vpn.domain.repository.ServerRepository
+import com.veyra.vpn.domain.repository.ManualImportResult
 import com.veyra.vpn.domain.repository.SubscriptionImportResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -40,8 +43,11 @@ class ServerRepositoryImpl(
     private val fetcher = SubscriptionFetcher()
     private val latencyTester = ServerLatencyTester(context)
 
-    private val _servers = MutableStateFlow(store.loadServers())
+    private val _servers = MutableStateFlow(loadCombinedServers())
     override val servers: StateFlow<List<Server>> = _servers.asStateFlow()
+
+    private fun loadCombinedServers(): List<Server> =
+        store.loadServers() + store.loadManual().map { it.copy(origin = ServerOrigin.MANUAL) }
 
     private val _selectedId = MutableStateFlow(store.loadSelectedId())
     private val _isAuto = MutableStateFlow(store.loadAuto())
@@ -151,9 +157,11 @@ class ServerRepositoryImpl(
             if (parsed.isEmpty()) {
                 throw IllegalArgumentException("The subscription contains links, but none of them could be parsed.")
             }
-            val servers = parsed.map { ProxyLinkParser.toServer(it) }
+            val manual = store.loadManual().map { it.copy(origin = ServerOrigin.MANUAL) }
+            val plan = ImportAnalyzer.merge(existing = manual, parsed = parsed.map { ProxyLinkParser.toServer(it) })
+            val servers = plan.servers
             store.saveUrl(url.trim())
-            store.saveServers(servers)
+            store.saveServers(servers.filter { it.origin == ServerOrigin.SUBSCRIPTION })
             _subscriptionUrl.value = url.trim()
             _servers.value = servers
             _selectedId.value = null
@@ -161,8 +169,8 @@ class ServerRepositoryImpl(
             store.saveSelectedId(null)
             store.saveAuto(true)
             SubscriptionImportResult.Success(
-                imported = servers.size,
-                skipped = links.size - parsed.size,
+                imported = plan.added,
+                skipped = plan.duplicates + (links.size - parsed.size),
             )
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -180,6 +188,59 @@ class ServerRepositoryImpl(
         val url = _subscriptionUrl.value
             ?: return SubscriptionImportResult.Failure("Add a subscription URL first.")
         return importSubscription(url)
+    }
+
+    override suspend fun addManualLinks(links: List<String>, originName: String): ManualImportResult {
+        val parsed = links.mapNotNull { ProxyLinkParser.parse(it) }
+        val invalid = links.size - parsed.size
+        val manual = store.loadManual().map { it.copy(origin = ServerOrigin.MANUAL) }
+        val plan = ImportAnalyzer.merge(existing = _servers.value, parsed = parsed.map {
+            ProxyLinkParser.toServer(it, ServerOrigin.MANUAL)
+        })
+        if (plan.added == 0 && invalid == 0) {
+            return ManualImportResult.Success(added = 0, duplicates = plan.duplicates, invalid = 0)
+        }
+        val manualIds = manual.map { it.id }.toSet()
+        val newManual = plan.servers.filter { it.origin == ServerOrigin.MANUAL && it.id !in manualIds }
+        store.saveManual(manual + newManual)
+        _servers.value = plan.servers
+        return ManualImportResult.Success(added = plan.added, duplicates = plan.duplicates, invalid = invalid)
+    }
+
+    override suspend fun addManualConf(confText: String, suggestedName: String): ManualImportResult {
+        val parsed = ProxyLinkParser.parseWireguardConf(confText, suggestedName)
+            ?: return ManualImportResult.Failure("This is not a readable WireGuard conf file.")
+        val server = ProxyLinkParser.toServer(parsed, ServerOrigin.MANUAL)
+        val manual = store.loadManual().map { it.copy(origin = ServerOrigin.MANUAL) }
+        if (_servers.value.any { it.id == server.id }) {
+            return ManualImportResult.Success(added = 0, duplicates = 1, invalid = 0)
+        }
+        store.saveManual(manual + server)
+        _servers.value = _servers.value + server
+        return ManualImportResult.Success(added = 1, duplicates = 0, invalid = 0)
+    }
+
+    override suspend fun renameManual(serverId: String, name: String) {
+        val trimmed = name.trim()
+        if (trimmed.isBlank()) return
+        val manual = store.loadManual().map {
+            if (it.id == serverId) it.copy(name = trimmed) else it
+        }
+        store.saveManual(manual)
+        _servers.value = _servers.value.map {
+            if (it.id == serverId && it.origin == ServerOrigin.MANUAL) it.copy(name = trimmed) else it
+        }
+    }
+
+    override suspend fun deleteManual(serverId: String) {
+        store.saveManual(store.loadManual().filter { it.id != serverId })
+        _servers.value = _servers.value.filter { !(it.id == serverId && it.origin == ServerOrigin.MANUAL) }
+        if (_selectedId.value == serverId) {
+            _selectedId.value = null
+            _isAuto.value = true
+            store.saveSelectedId(null)
+            store.saveAuto(true)
+        }
     }
 
     override suspend fun clearSubscription() {

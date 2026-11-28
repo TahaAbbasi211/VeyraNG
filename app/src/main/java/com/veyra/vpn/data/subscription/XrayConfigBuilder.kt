@@ -133,9 +133,67 @@ object XrayConfigBuilder {
                     .put("port", proxy.port)
                     .put("version", 2))
             }
+            ProxyProtocol.SOCKS -> {
+                outbound.put("protocol", "socks")
+                val servers = JSONObject()
+                    .put("address", proxy.host)
+                    .put("port", proxy.port)
+                val credential = proxy.credential
+                if (credential.contains(':')) {
+                    servers.put(
+                        "users",
+                        JSONArray().put(
+                            JSONObject()
+                                .put("user", credential.substringBefore(':'))
+                                .put("pass", credential.substringAfter(':')),
+                        ),
+                    )
+                }
+                outbound.put("settings", JSONObject().put("servers", JSONArray().put(servers)))
+            }
+            ProxyProtocol.HTTP -> {
+                outbound.put("protocol", "http")
+                val servers = JSONObject()
+                    .put("address", proxy.host)
+                    .put("port", proxy.port)
+                val credential = proxy.credential
+                if (credential.contains(':')) {
+                    servers.put(
+                        "users",
+                        JSONArray().put(
+                            JSONObject()
+                                .put("user", credential.substringBefore(':'))
+                                .put("pass", credential.substringAfter(':')),
+                        ),
+                    )
+                }
+                outbound.put("settings", JSONObject().put("servers", JSONArray().put(servers)))
+            }
+            ProxyProtocol.WIREGUARD -> {
+                outbound.put("protocol", "wireguard")
+                val settings = JSONObject()
+                    .put("secretKey", proxy.credential)
+                    .put("peers", JSONArray().put(
+                        JSONObject()
+                            .put("publicKey", proxy.publicKey)
+                            .put("allowedIps", JSONArray().put("0.0.0.0/0").put("::/0"))
+                            .put("endpoint", "${proxy.host}:${proxy.port}"),
+                    ))
+                proxy.path?.takeIf { it.isNotBlank() }?.let { address ->
+                    settings.put("address", JSONArray(address.split(',').map { it.trim() }.filter { it.isNotEmpty() }))
+                }
+                proxy.obfs?.takeIf { it.isNotBlank() }?.let { settings.putOpt("peerPreSharedKey", it) }
+                proxy.extra?.takeIf { it.isNotBlank() }?.let { reserved ->
+                    val parts = reserved.split(',').mapNotNull { it.trim().toIntOrNull() }
+                    if (parts.isNotEmpty()) settings.put("reserved", JSONArray(parts))
+                }
+                outbound.put("settings", settings)
+            }
             ProxyProtocol.TUIC -> throw IllegalArgumentException("TUIC is not supported by Xray-core.")
         }
-        outbound.put("streamSettings", streamSettings(proxy))
+        if (proxy.protocol != ProxyProtocol.WIREGUARD) {
+            outbound.put("streamSettings", streamSettings(proxy))
+        }
         return outbound
     }
 

@@ -81,6 +81,75 @@ class SubscriptionStore(context: Context) {
         prefs.edit().remove(KEY_SERVERS).apply()
     }
 
+
+    fun loadManual(): List<Server> = loadServerFile(manualFile())
+
+    fun saveManual(servers: List<Server>) {
+        saveServerFile(manualFile(), servers)
+    }
+
+    private fun manualFile(): File = File(appContext.filesDir, "manual.json")
+
+    private fun loadServerFile(file: File): List<Server> {
+        val raw = if (file.exists()) {
+            runCatching { file.readText(Charsets.UTF_8) }.getOrDefault("")
+        } else {
+            ""
+        }
+        if (raw.isBlank()) return emptyList()
+        val array = runCatching { JSONArray(raw) }.getOrNull() ?: return emptyList()
+        val servers = buildList {
+            for (i in 0 until array.length()) {
+                val obj = array.optJSONObject(i) ?: continue
+                val link = obj.optString("rawLink")
+                val host = obj.optString("host")
+                val port = obj.optInt("port", 0)
+                val protocol = runCatching {
+                    ProxyProtocol.valueOf(obj.optString("protocol", ProxyProtocol.VLESS.name))
+                }.getOrDefault(ProxyProtocol.VLESS)
+                val parsed = runCatching { ProxyLinkParser.parse(link) }.getOrNull()
+                if (link.isBlank() || host.isBlank() || port !in 1..65535 || parsed == null) continue
+                val unsupported = ProxyLinkParser.toServer(parsed).unsupportedReason
+                add(
+                    Server(
+                        id = obj.optString("id").ifBlank { link.hashCode().toString() },
+                        name = obj.optString("name").ifBlank { "$host:$port" },
+                        countryCode = obj.optString("countryCode", "ZZ"),
+                        city = obj.optString("city", host),
+                        protocol = protocol,
+                        latencyMs = null,
+                        isHealthy = unsupported == null,
+                        rawLink = link,
+                        host = host,
+                        port = port,
+                        unsupportedReason = obj.optString("unsupportedReason").takeIf { it.isNotBlank() }
+                            ?: unsupported,
+                    ),
+                )
+            }
+        }
+        return servers
+    }
+
+    private fun saveServerFile(file: File, servers: List<Server>) {
+        val array = JSONArray()
+        servers.forEach { server ->
+            array.put(
+                JSONObject()
+                    .put("id", server.id)
+                    .put("name", server.name)
+                    .put("countryCode", server.countryCode)
+                    .put("city", server.city)
+                    .put("protocol", server.protocol.name)
+                    .put("rawLink", server.rawLink)
+                    .put("host", server.host)
+                    .put("port", server.port)
+                    .put("unsupportedReason", server.unsupportedReason),
+            )
+        }
+        atomicWrite(file, array.toString())
+    }
+
     fun loadSubscriptionInfo(): SubscriptionInfo? = prefs.getString(KEY_USERINFO, null)?.let { raw ->
         runCatching {
             val obj = JSONObject(raw)
