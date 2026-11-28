@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Legacy Android (< 12) backup rules. android:allowBackup="false" already disables all
+     backup on these versions; this explicit empty rule set documents that nothing from this
+     app may ever be backed up. See data_extraction_rules.xml for Android 12+. -->
+<full-backup-content>
+</full-backup-content>
