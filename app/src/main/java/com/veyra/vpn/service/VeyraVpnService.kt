@@ -1,0 +1,379 @@
+package com.veyra.vpn.service
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.net.VpnService
+import android.os.Build
+import android.os.ParcelFileDescriptor
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import com.veyra.vpn.MainActivity
+import com.veyra.vpn.R
+import com.veyra.vpn.data.subscription.ProxyLinkParser
+import com.veyra.vpn.data.subscription.XrayConfigBuilder
+import com.veyra.vpn.data.vpn.VpnRuntime
+import com.veyra.vpn.data.vpn.XrayEngine
+import com.veyra.vpn.domain.model.Server
+import com.veyra.vpn.domain.model.VpnPhase
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import libv2ray.CoreCallbackHandler
+import libv2ray.CoreController
+
+class VeyraVpnService : VpnService() {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var core: CoreController? = null
+    private var tunInterface: ParcelFileDescriptor? = null
+    private var trafficJob: Job? = null
+    private var connectJob: Job? = null
+    private var activeServer: Server? = null
+    private val stateLock = Any()
+    @Volatile private var generation = 0
+    @Volatile private var running = false
+    @Volatile private var connectInProgress = false
+
+    override fun onCreate() {
+        super.onCreate()
+        createNotificationChannel()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_CONNECT -> {
+                val server = serverFrom(intent)
+                if (server == null) {
+                    fail("The selected server is invalid. Import the subscription again.")
+                    return START_NOT_STICKY
+                }
+                if (running || connectInProgress) return START_NOT_STICKY
+                val token = synchronized(stateLock) {
+                    generation++
+                    connectInProgress = true
+                    generation
+                }
+                activeServer = server
+                VpnRuntime.connecting(server)
+                startForegroundCompat(notification(server, null))
+                connectJob = scope.launch {
+                    try {
+                        connect(server, token)
+                    } finally {
+                        if (token == generation) connectInProgress = false
+                    }
+                }
+            }
+            ACTION_DISCONNECT -> stopVpn()
+            else -> {
+                if (!running) { stopSelf(); return START_NOT_STICKY }
+            }
+        }
+        return START_NOT_STICKY
+    }
+
+    override fun onRevoke() {
+        stopVpn()
+        super.onRevoke()
+    }
+
+    override fun onDestroy() {
+        synchronized(stateLock) { generation++; connectInProgress = false }
+        connectJob?.cancel()
+        connectJob = null
+        trafficJob?.cancel()
+        trafficJob = null
+        val controller = core
+        core = null
+        if (controller != null) runCatching { if (controller.isRunning) controller.stopLoop() }
+        closeTun()
+        if (running) VpnRuntime.disconnected()
+        running = false
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    private suspend fun connect(server: Server, token: Int) {
+        var fd: ParcelFileDescriptor? = null
+        var controller: CoreController? = null
+        try {
+            if (prepare(this) != null) {
+                fail("VPN permission was not granted. Tap Connect and allow the system VPN request.", token)
+                return
+            }
+            XrayEngine.initialize(this)
+            val config = XrayConfigBuilder.build(server)
+            if (!isCurrent(token)) return
+            fd = establishTun()
+            if (!isCurrent(token)) {
+                runCatching { fd?.close() }
+                return
+            }
+            val handler = object : CoreCallbackHandler {
+                override fun startup(): Long = 0L
+                override fun shutdown(): Long = 0L
+                override fun onEmitStatus(code: Long, message: String): Long = 0L
+            }
+            controller = XrayEngine.newController(handler)
+            controller.startLoop(config, fd.fd)
+            if (!controller.isRunning) {
+                throw IllegalStateException("Xray-core started but did not enter its running state.")
+            }
+            val published = synchronized(stateLock) {
+                if (token != generation) return@synchronized false
+                tunInterface = fd
+                core = controller
+                running = true
+                VpnRuntime.connected(server)
+                true
+            }
+            if (!published) {
+                runCatching { controller?.takeIf { it.isRunning }?.stopLoop() }
+                runCatching { fd?.close() }
+                return
+            }
+            updateNotification(server, connected = true)
+            startTrafficLoop(controller)
+        } catch (error: Throwable) {
+            if (error is kotlinx.coroutines.CancellationException) {
+                runCatching { controller?.takeIf { it.isRunning }?.stopLoop() }
+                runCatching { fd?.close() }
+                throw error
+            }
+            runCatching { controller?.takeIf { it.isRunning }?.stopLoop() }
+            runCatching { fd?.takeIf { it !== tunInterface }?.close() }
+            if (isCurrent(token)) fail(friendly(error), token)
+        }
+    }
+
+    private fun isCurrent(token: Int): Boolean = token == generation
+
+    private fun establishTun(): ParcelFileDescriptor {
+        val builder = Builder()
+            .setSession(getString(R.string.app_name))
+            .setMtu(1500)
+            .addAddress("10.10.10.2", 32)
+            .addRoute("0.0.0.0", 0)
+            .addDnsServer("1.1.1.1")
+            .addDnsServer("8.8.8.8")
+        runCatching {
+            builder.addAddress("fd00:1:fd00:1:fd00:1:fd00:1", 128)
+            builder.addRoute("::", 0)
+            builder.addDnsServer("2606:4700:4700::1111")
+        }
+        runCatching { builder.addDisallowedApplication(packageName) }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) runCatching { builder.setMetered(false) }
+        return builder.establish()
+            ?: throw IllegalStateException("Android refused to create the VPN interface. Turn off any other VPN and try again.")
+    }
+
+    private fun startTrafficLoop(controller: CoreController) {
+        trafficJob?.cancel()
+        trafficJob = scope.launch {
+            var ticks = 0
+            while (isActive) {
+                delay(1000L)
+                if (!running || !controller.isRunning) {
+                    if (running) fail("Xray-core stopped unexpectedly.")
+                    return@launch
+                }
+                val stats = runCatching { controller.queryAllOutboundTrafficStats() }.getOrNull() ?: continue
+                var up = 0L
+                var down = 0L
+                stats.split(';').forEach { entry ->
+                    val parts = entry.split(',', limit = 3)
+                    if (parts.size != 3 || parts[0] != "proxy") return@forEach
+                    val value = parts[2].toLongOrNull() ?: return@forEach
+                    when {
+                        parts[1].contains("up", true) -> up += value
+                        parts[1].contains("down", true) -> down += value
+                    }
+                }
+                // The native call returns bytes since the previous call and resets its counters.
+                VpnRuntime.traffic(down, up)
+                ticks++
+                if (ticks % 5 == 0) activeServer?.let { updateNotification(it, connected = true) }
+            }
+        }
+    }
+
+    private fun stopVpn() {
+        if (VpnRuntime.connection.value.phase == VpnPhase.DISCONNECTED) {
+            stopSelf()
+            return
+        }
+        val token = synchronized(stateLock) {
+            generation++
+            connectInProgress = true
+            generation
+        }
+        VpnRuntime.disconnecting()
+        connectJob?.cancel()
+        connectJob = null
+        scope.launch {
+            teardownCore()
+            synchronized(stateLock) {
+                if (token != generation) return@synchronized
+                running = false
+                connectInProgress = false
+                VpnRuntime.disconnected()
+            }
+            if (token == generation) {
+                stopForegroundCompat()
+                stopSelf()
+            }
+        }
+    }
+
+    private suspend fun teardownCore() {
+        running = false
+        trafficJob?.cancelAndJoin()
+        trafficJob = null
+        val controller = core
+        core = null
+        if (controller != null) {
+            runCatching { if (controller.isRunning) controller.stopLoop() }
+        }
+        closeTun()
+    }
+
+    private fun fail(message: String, token: Int = generation) {
+        synchronized(stateLock) {
+            if (token != generation) return
+            running = false
+            VpnRuntime.error(message, activeServer)
+        }
+        trafficJob?.cancel()
+        trafficJob = null
+        runCatching { core?.stopLoop() }
+        core = null
+        closeTun()
+        stopForegroundCompat()
+        stopSelf()
+    }
+
+    private fun closeTun() {
+        runCatching { tunInterface?.close() }
+        tunInterface = null
+    }
+
+    private fun friendly(error: Throwable): String {
+        var current: Throwable? = error
+        while (current != null) {
+            val text = current.message?.trim()
+            if (!text.isNullOrBlank()) {
+                return when {
+                    text.contains("permission", true) -> "Android denied VPN permission. Tap Connect and allow the VPN request."
+                    text.contains("tun", true) && text.contains("fd", true) -> "Xray-core could not attach to the Android VPN interface."
+                    else -> text
+                }
+            }
+            current = current.cause
+        }
+        return "The VPN could not start (${error.javaClass.simpleName})."
+    }
+
+    private fun serverFrom(intent: Intent): Server? {
+        val link = intent.getStringExtra(EXTRA_LINK) ?: return null
+        val parsed = ProxyLinkParser.parse(link) ?: return null
+        val name = intent.getStringExtra(EXTRA_NAME)
+        return ProxyLinkParser.toServer(parsed).let { server ->
+            if (name.isNullOrBlank()) server else server.copy(name = name)
+        }
+    }
+
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val channel = NotificationChannel(
+            CHANNEL_ID,
+            getString(R.string.vpn_notification_channel),
+            NotificationManager.IMPORTANCE_LOW,
+        ).apply { setShowBadge(false) }
+        manager.createNotificationChannel(channel)
+    }
+
+    private fun notification(server: Server, message: String?): Notification {
+        val openApp = PendingIntent.getActivity(
+            this,
+            1,
+            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val disconnect = PendingIntent.getService(
+            this,
+            2,
+            Intent(this, VeyraVpnService::class.java).setAction(ACTION_DISCONNECT),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val text = message ?: when (VpnRuntime.connection.value.phase) {
+            VpnPhase.CONNECTED -> getString(R.string.vpn_notification_connected, server.name)
+            VpnPhase.CONNECTING -> getString(R.string.vpn_notification_connecting, server.name)
+            else -> getString(R.string.vpn_notification_disconnecting)
+        }
+        return NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_veyra)
+            .setContentTitle(getString(R.string.vpn_notification_title))
+            .setContentText(text)
+            .setContentIntent(openApp)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setShowWhen(false)
+            .addAction(0, getString(R.string.vpn_notification_disconnect), disconnect)
+            .build()
+    }
+
+    private fun updateNotification(server: Server, connected: Boolean) {
+        if (!running && !connected) return
+        val message = if (connected) getString(R.string.vpn_notification_connected, server.name) else null
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        manager.notify(NOTIFICATION_ID, notification(server, message))
+    }
+
+    private fun startForegroundCompat(notification: Notification) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
+    }
+
+    private fun stopForegroundCompat() {
+        stopForeground(STOP_FOREGROUND_REMOVE)
+    }
+
+    companion object {
+        const val ACTION_CONNECT = "com.veyra.vpn.action.CONNECT"
+        const val ACTION_DISCONNECT = "com.veyra.vpn.action.DISCONNECT"
+        const val EXTRA_LINK = "com.veyra.vpn.extra.LINK"
+        const val EXTRA_NAME = "com.veyra.vpn.extra.NAME"
+        private const val CHANNEL_ID = "veyra_vpn"
+        private const val NOTIFICATION_ID = 4102
+
+        fun connect(context: Context, server: Server) {
+            val intent = Intent(context, VeyraVpnService::class.java)
+                .setAction(ACTION_CONNECT)
+                .putExtra(EXTRA_LINK, server.rawLink)
+                .putExtra(EXTRA_NAME, server.name)
+            ContextCompat.startForegroundService(context, intent)
+        }
+
+        fun disconnect(context: Context) {
+            val intent = Intent(context, VeyraVpnService::class.java).setAction(ACTION_DISCONNECT)
+            context.startService(intent)
+        }
+    }
+}

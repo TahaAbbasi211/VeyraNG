@@ -1,0 +1,295 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Shared -->
+    <string name="app_tagline">Private network</string>
+    <string name="action_back">Back</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_close">Close</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_done">Done</string>
+    <string name="copied_to_clipboard">Copied to clipboard</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_servers">Servers</string>
+    <string name="nav_settings">Settings</string>
+    <string name="cd_open_account">Open account</string>
+    <string name="cd_back">Go back</string>
+    <string name="cd_search">Search</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="cd_refresh">Refresh servers</string>
+    <string name="cd_show_code">Show activation code</string>
+    <string name="cd_hide_code">Hide activation code</string>
+    <string name="cd_connect">Connect VPN</string>
+    <string name="cd_disconnect">Disconnect VPN</string>
+    <string name="cd_logo">%1$s logo</string>
+    <string name="preview_data">Preview data</string>
+
+    <!-- Activation -->
+    <string name="activation_eyebrow">PRIVATE COMMUNITY</string>
+    <string name="activation_title">Welcome to %1$s</string>
+    <string name="activation_subtitle">Your private network, one tap away. Enter your activation code to get started.</string>
+    <string name="activation_field_label">Activation code</string>
+    <string name="activation_field_hint">XXXX-XXXX</string>
+    <string name="activation_action">Activate</string>
+    <string name="activation_action_loading">Activating…</string>
+    <string name="activation_error_empty">Enter your activation code.</string>
+    <string name="activation_error_invalid">That code is not valid. Check it and try again, or contact your community admin.</string>
+    <string name="activation_demo_label">Preview access</string>
+    <string name="activation_demo_code">%1$s</string>
+    <string name="activation_demo_use">Use this code</string>
+    <string name="activation_demo_hint">Use the preview code to explore this build. No account is charged.</string>
+    <string name="activation_contact">No code yet? Contact your community admin.</string>
+    <string name="activation_security">Your code is bound to this device and is never shown to other members.</string>
+
+    <!-- Home -->
+    <string name="home_eyebrow">YOUR PRIVATE NETWORK</string>
+    <string name="home_state_disconnected">Not connected</string>
+    <string name="home_state_connecting">Connecting</string>
+    <string name="home_state_connected">Protected</string>
+    <string name="home_state_disconnecting">Disconnecting</string>
+    <string name="home_state_error">Connection issue</string>
+    <string name="home_subtitle_disconnected">Your connection is ready when you are.</string>
+    <string name="home_subtitle_connecting">Finding a fast, private route…</string>
+    <string name="home_subtitle_connected">Your traffic is encrypted end to end.</string>
+    <string name="home_subtitle_disconnecting">Closing the secure tunnel…</string>
+    <string name="home_subtitle_error">Something interrupted the connection.</string>
+    <string name="home_connect">Connect</string>
+    <string name="home_disconnect">Disconnect</string>
+    <string name="home_connect_hint">Tap to protect</string>
+    <string name="home_disconnect_hint">Tap to disconnect</string>
+    <string name="home_latency">%1$s ms</string>
+    <string name="home_current_server">CURRENT SERVER</string>
+    <string name="home_change">Change</string>
+    <string name="home_live_speed">LIVE SPEED</string>
+    <string name="home_download">Download</string>
+    <string name="home_upload">Upload</string>
+    <string name="home_traffic_left">Traffic left</string>
+    <string name="home_traffic_of">%1$s of %2$s</string>
+    <string name="home_expires_on">Expires %1$s</string>
+    <string name="home_auto_badge">AUTO</string>
+    <string name="home_speed_chart_description">Live download speed trend</string>
+
+    <!-- Servers -->
+    <string name="servers_title">Servers</string>
+    <string name="servers_subtitle">Choose where your traffic exits.</string>
+    <string name="servers_search_hint">Search country or server</string>
+    <string name="servers_auto_title">Auto (best)</string>
+    <string name="servers_auto_subtitle">Smart routing picks the lowest-latency healthy server.</string>
+    <string name="servers_auto_badge">SMART</string>
+    <string name="servers_test_all">Test all</string>
+    <string name="servers_testing">Testing…</string>
+    <string name="servers_testing_wait">Checking every server. This can take a few seconds.</string>
+    <string name="servers_empty_title">No servers found</string>
+    <string name="servers_empty_subtitle">Try a different search.</string>
+    <plurals name="servers_count">
+        <item quantity="one">%1$d server</item>
+        <item quantity="other">%1$d servers</item>
+    </plurals>
+    <string name="servers_latency_timeout">Timeout</string>
+    <string name="servers_latency_value">%1$s ms</string>
+    <string name="servers_healthy">Healthy</string>
+    <string name="servers_unhealthy">Unreachable</string>
+    <string name="servers_unsupported">Unsupported link variant</string>
+    <string name="servers_selected">Selected</string>
+    <string name="servers_refreshed">Latencies updated</string>
+    <string name="servers_refresh_failed">Could not test servers. Try again.</string>
+    <string name="servers_auto_selected">Auto selected %1$s</string>
+    <string name="servers_selection_changed">Server changed to %1$s</string>
+    <string name="cd_server_row">Select %1$s</string>
+    <string name="cd_server_selected">%1$s selected</string>
+    <string name="cd_auto_select">Use automatic server selection</string>
+
+    <!-- Logs -->
+    <string name="logs_title">Connection logs</string>
+    <string name="logs_subtitle">Stored only in memory. Never uploaded.</string>
+    <string name="logs_empty_title">No events yet</string>
+    <string name="logs_empty_subtitle">Connection and subscription events will appear here.</string>
+    <string name="logs_clear">Clear logs</string>
+    <string name="logs_clear_done">Logs cleared</string>
+    <string name="logs_privacy">Private by design. We never record browsing history or traffic content.</string>
+    <string name="logs_detail">Info</string>
+    <string name="log_activated">Activation completed</string>
+    <string name="log_connecting">Connecting to %1$s</string>
+    <string name="log_connected">Connected to %1$s</string>
+    <string name="log_disconnected">Disconnected</string>
+    <string name="log_server_selected">Server changed to %1$s</string>
+    <string name="log_auto_selected">Auto selected %1$s</string>
+    <string name="log_latency_tested">Latency test completed</string>
+    <string name="log_deactivated">Account deactivated</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_account_section">Account</string>
+    <string name="settings_account_active">Active</string>
+    <string name="settings_account_plan">Community plan</string>
+    <string name="settings_account_manage">Manage account</string>
+    <string name="settings_subscription_section">Subscription</string>
+    <string name="settings_subscription_status">Subscription is up to date</string>
+    <string name="settings_subscription_last_refreshed">Updated just now</string>
+    <string name="settings_subscription_refresh">Refresh now</string>
+    <string name="settings_manual_links">Manual links</string>
+    <string name="settings_manual_links_sub">Allow a share link or subscription URL to be pasted</string>
+    <string name="settings_network_section">Network</string>
+    <string name="settings_auto_connect">Auto-connect</string>
+    <string name="settings_auto_connect_sub">Connect when the app opens</string>
+    <string name="settings_start_boot">Start on boot</string>
+    <string name="settings_start_boot_sub">Reconnect after the device restarts</string>
+    <string name="settings_always_on">Always-on VPN</string>
+    <string name="settings_always_on_sub">Use the system always-on connection</string>
+    <string name="settings_bypass_lan">Bypass local network</string>
+    <string name="settings_bypass_lan_sub">Reach printers and devices on your Wi-Fi</string>
+    <string name="settings_ipv6">IPv6 routing</string>
+    <string name="settings_ipv6_sub">Route IPv6 traffic through the tunnel</string>
+    <string name="settings_dns">DNS resolver</string>
+    <string name="settings_dns_auto">Automatic</string>
+    <string name="settings_dns_auto_sub">Use the resolver provided by your network</string>
+    <string name="settings_dns_cloudflare">Cloudflare</string>
+    <string name="settings_dns_cloudflare_sub">1.1.1.1 · private and fast</string>
+    <string name="settings_dns_google">Google</string>
+    <string name="settings_dns_google_sub">8.8.8.8 · reliable</string>
+    <string name="settings_dns_adguard">AdGuard</string>
+    <string name="settings_dns_adguard_sub">94.140.14.14 · blocks ads</string>
+    <string name="settings_split_tunnel">Per-app proxy</string>
+    <string name="settings_split_tunnel_sub">%1$d apps selected</string>
+    <string name="settings_split_tunnel_all">All apps</string>
+    <string name="settings_appearance_section">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_system_sub">Match your device</string>
+    <string name="settings_theme_light_sub">Bright interface</string>
+    <string name="settings_theme_dark_sub">Easy on the eyes</string>
+    <string name="settings_language_system_sub">Use your device language</string>
+    <string name="settings_language_english_sub">English interface</string>
+    <string name="settings_language_persian_sub">Persian interface, right to left</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_system">System default</string>
+    <string name="settings_language_english">English</string>
+    <string name="settings_language_persian">فارسی</string>
+    <string name="settings_persian_digits">Persian digits</string>
+    <string name="settings_persian_digits_sub">Show numbers as ۱۲۳۴</string>
+    <string name="settings_privacy_section">Privacy and support</string>
+    <string name="settings_logs">Connection logs</string>
+    <string name="settings_logs_sub">View recent connection events</string>
+    <string name="settings_about">About and licenses</string>
+    <string name="settings_about_sub">Version, open-source notices and privacy</string>
+    <string name="settings_version">Version %1$s</string>
+    <string name="settings_device_bound">Device-bound activation</string>
+    <string name="settings_close_sheet">Close</string>
+
+    <!-- Account -->
+    <string name="account_title">Account</string>
+    <string name="account_active">Active</string>
+    <string name="account_plan">Community</string>
+    <string name="account_details_section">Account details</string>
+    <string name="account_plan_label">Plan</string>
+    <string name="account_expiry">Expires</string>
+    <string name="account_traffic">Traffic</string>
+    <string name="account_traffic_value">%1$s of %2$s used</string>
+    <string name="account_device">Device</string>
+    <string name="account_device_id">Device ID</string>
+    <string name="account_code">Activation code</string>
+    <string name="account_activated">Activated</string>
+    <string name="account_copy_device">Copy device ID</string>
+    <string name="account_deactivate">Log out and deactivate</string>
+    <string name="account_deactivate_title">Deactivate this device?</string>
+    <string name="account_deactivate_message">This removes the activation from this device. You can reactivate later if a device slot is available.</string>
+    <string name="account_deactivate_confirm">Deactivate</string>
+    <string name="account_deactivate_cancel">Keep account</string>
+    <string name="account_reactivate_note">Your activation stays tied to this device. Contact your admin if you need a slot reset.</string>
+    <string name="account_secure_note">No traffic logs. No analytics. No tracking.</string>
+    <string name="account_copied">Device ID copied.</string>
+
+    <!-- Split tunneling -->
+    <string name="split_title">Per-app proxy</string>
+    <string name="split_subtitle">Choose which apps use the VPN tunnel.</string>
+    <string name="split_search_hint">Search apps</string>
+    <string name="split_mode_all">All apps</string>
+    <string name="split_mode_all_desc">Every installed app uses the VPN.</string>
+    <string name="split_mode_only">Only selected</string>
+    <string name="split_mode_only_desc">Only the apps you choose use the VPN.</string>
+    <string name="split_mode_bypass">Bypass selected</string>
+    <string name="split_mode_bypass_desc">Selected apps skip the VPN.</string>
+    <string name="split_selected_count">Apps selected: %1$d</string>
+    <string name="split_none_title">No apps found</string>
+    <string name="split_none_subtitle">Try a different search.</string>
+    <string name="split_app_not_selected">Not selected</string>
+    <string name="split_preview_badge">Preview list</string>
+    <string name="split_auto_switch_hint">Selecting an app switches the mode to Only selected.</string>
+    <string name="cd_app_toggle">Toggle %1$s</string>
+
+    <!-- About / licenses -->
+    <string name="about_title">About</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_eyebrow">PRIVATE BY DESIGN</string>
+    <string name="about_intro">A calmer, faster way to reach your community network.</string>
+    <string name="about_privacy_title">Privacy first</string>
+    <string name="about_privacy_body">No ads, no analytics and no tracking SDKs. Connection logs stay in memory on this device.</string>
+    <string name="about_licenses_title">Open-source licenses</string>
+    <string name="about_license_compose">Jetpack Compose</string>
+    <string name="about_license_compose_body">Apache License 2.0 · AndroidX</string>
+    <string name="about_license_kotlin">Kotlin and Coroutines</string>
+    <string name="about_license_kotlin_body">Apache License 2.0 · JetBrains</string>
+    <string name="about_license_koin">Koin</string>
+    <string name="about_license_koin_body">Apache License 2.0 · Kotzilla</string>
+    <string name="about_license_inter">Inter</string>
+    <string name="about_license_inter_body">SIL Open Font License 1.1 · Rasmus Andersson</string>
+    <string name="about_license_vazirmatn">Vazirmatn</string>
+    <string name="about_license_vazirmatn_body">SIL Open Font License 1.1 · Saber Rastikerdar</string>
+    <string name="about_singbox_title">Proxy engine notice</string>
+    <string name="about_singbox_body">The proxy engine is Xray-core, bundled through AndroidLibXrayLite v26.11.26 under the GNU LGPL-3.0. The library is vendored offline in app/libs and is not downloaded at runtime. Xray-core is copyright XTLS and contributors.</string>
+    <string name="about_copyright">© 2026 Veyra. Built for a private community.</string>
+    <string name="about_footer">Made with care. No trackers, ever.</string>
+
+    <string name="value_none">—</string>
+    <string name="percent_value">%1$s%%</string>
+
+    <!-- Units -->
+    <string name="unit_bytes">B</string>
+    <string name="unit_kb">KB</string>
+    <string name="unit_mb">MB</string>
+    <string name="unit_gb">GB</string>
+    <string name="unit_tb">TB</string>
+    <string name="unit_per_second">%1$s/s</string>
+
+    <!-- Countries -->
+    <string name="country_nl">Netherlands</string>
+    <string name="country_de">Germany</string>
+    <string name="country_gb">United Kingdom</string>
+    <string name="country_fr">France</string>
+    <string name="country_se">Sweden</string>
+    <string name="country_us">United States</string>
+    <string name="country_ae">United Arab Emirates</string>
+    <string name="country_tr">Türkiye</string>
+    <string name="country_sg">Singapore</string>
+    <string name="country_jp">Japan</string>
+    <string name="country_au">Australia</string>
+    <string name="country_ca">Canada</string>
+    <string name="country_unknown">Other</string>
+
+    <!-- Subscription and VPN -->
+    <string name="home_vpn_permission_denied">VPN permission was denied. Veyra cannot connect without it.</string>
+    <string name="servers_subscription_title">Subscription</string>
+    <string name="servers_subscription_subtitle">Paste your V2Ray/Xray subscription URL</string>
+    <string name="servers_subscription_hint">https://example.com/sub</string>
+    <string name="servers_subscription_import">Import subscription</string>
+    <string name="servers_subscription_update">Update subscription</string>
+    <string name="servers_subscription_note">HTTPS only. Links are stored on this device and never shown in logs.</string>
+    <string name="settings_subscription_active">%1$d servers stored on this device</string>
+    <string name="settings_subscription_none">No subscription imported</string>
+    <string name="servers_subscription_empty">Enter a subscription URL first.</string>
+    <string name="servers_subscription_clear">Clear</string>
+    <string name="servers_cleared">Subscription and servers cleared.</string>
+    <string name="servers_import_success">Imported %1$d servers. Tap Test all to measure latency.</string>
+    <string name="servers_no_subscription_title">No servers yet</string>
+    <string name="servers_no_subscription_subtitle">Add your subscription above to load servers from your provider.</string>
+    <string name="vpn_notification_channel">VPN connection</string>
+    <string name="vpn_notification_title">Veyra VPN</string>
+    <string name="vpn_notification_connected">Connected to %1$s</string>
+    <string name="vpn_notification_connecting">Connecting to %1$s</string>
+    <string name="vpn_notification_disconnecting">Disconnecting…</string>
+    <string name="vpn_notification_disconnect">Disconnect</string>
+
+</resources>

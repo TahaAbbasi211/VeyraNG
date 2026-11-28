@@ -1,0 +1,295 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Shared -->
+    <string name="app_tagline">شبکهٔ خصوصی</string>
+    <string name="action_back">بازگشت</string>
+    <string name="action_cancel">انصراف</string>
+    <string name="action_close">بستن</string>
+    <string name="action_clear">پاک کردن</string>
+    <string name="action_copy">کپی</string>
+    <string name="action_done">تمام</string>
+    <string name="copied_to_clipboard">در کلیپ‌بورد کپی شد</string>
+    <string name="nav_home">خانه</string>
+    <string name="nav_servers">سرورها</string>
+    <string name="nav_settings">تنظیمات</string>
+    <string name="cd_open_account">باز کردن حساب</string>
+    <string name="cd_back">بازگشت</string>
+    <string name="cd_search">جستجو</string>
+    <string name="cd_clear_search">پاک کردن جستجو</string>
+    <string name="cd_refresh">به‌روزرسانی سرورها</string>
+    <string name="cd_show_code">نمایش کد فعال‌سازی</string>
+    <string name="cd_hide_code">پنهان کردن کد فعال‌سازی</string>
+    <string name="cd_connect">اتصال به VPN</string>
+    <string name="cd_disconnect">قطع اتصال VPN</string>
+    <string name="cd_logo">نشان %1$s</string>
+    <string name="preview_data">دادهٔ پیش‌نمایش</string>
+
+    <!-- Activation -->
+    <string name="activation_eyebrow">انجمن خصوصی</string>
+    <string name="activation_title">به %1$s خوش آمدید</string>
+    <string name="activation_subtitle">شبکهٔ خصوصی شما، فقط یک لمس دورتر. برای شروع کد فعال‌سازی را وارد کنید.</string>
+    <string name="activation_field_label">کد فعال‌سازی</string>
+    <string name="activation_field_hint">XXXX-XXXX</string>
+    <string name="activation_action">فعال‌سازی</string>
+    <string name="activation_action_loading">در حال فعال‌سازی…</string>
+    <string name="activation_error_empty">کد فعال‌سازی را وارد کنید.</string>
+    <string name="activation_error_invalid">این کد معتبر نیست. دوباره بررسی کنید یا با مدیر انجمن تماس بگیرید.</string>
+    <string name="activation_demo_label">دسترسی پیش‌نمایش</string>
+    <string name="activation_demo_code">%1$s</string>
+    <string name="activation_demo_use">استفاده از این کد</string>
+    <string name="activation_demo_hint">برای بررسی این نسخه از کد پیش‌نمایش استفاده کنید. هیچ حسابی شارژ نمی‌شود.</string>
+    <string name="activation_contact">هنوز کد ندارید؟ با مدیر انجمن تماس بگیرید.</string>
+    <string name="activation_security">کد شما به این دستگاه متصل است و هرگز برای دیگر اعضا نمایش داده نمی‌شود.</string>
+
+    <!-- Home -->
+    <string name="home_eyebrow">شبکهٔ خصوصی شما</string>
+    <string name="home_state_disconnected">متصل نیستید</string>
+    <string name="home_state_connecting">در حال اتصال</string>
+    <string name="home_state_connected">محافظت‌شده</string>
+    <string name="home_state_disconnecting">در حال قطع اتصال</string>
+    <string name="home_state_error">مشکل در اتصال</string>
+    <string name="home_subtitle_disconnected">هر زمان آماده بودید، اتصال را آغاز کنید.</string>
+    <string name="home_subtitle_connecting">در حال یافتن مسیری سریع و خصوصی…</string>
+    <string name="home_subtitle_connected">ترافیک شما سرتاسر رمزنگاری شده است.</string>
+    <string name="home_subtitle_disconnecting">در حال بستن تونل امن…</string>
+    <string name="home_subtitle_error">اتصال به‌طور غیرمنتظره قطع شد.</string>
+    <string name="home_connect">اتصال</string>
+    <string name="home_disconnect">قطع اتصال</string>
+    <string name="home_connect_hint">برای محافظت لمس کنید</string>
+    <string name="home_disconnect_hint">برای قطع اتصال لمس کنید</string>
+    <string name="home_latency">%1$s میلی‌ثانیه</string>
+    <string name="home_current_server">سرور فعلی</string>
+    <string name="home_change">تغییر</string>
+    <string name="home_live_speed">سرعت زنده</string>
+    <string name="home_download">دانلود</string>
+    <string name="home_upload">آپلود</string>
+    <string name="home_traffic_left">ترافیک باقی‌مانده</string>
+    <string name="home_traffic_of">%1$s از %2$s</string>
+    <string name="home_expires_on">انقضا %1$s</string>
+    <string name="home_auto_badge">خودکار</string>
+    <string name="home_speed_chart_description">روند سرعت دانلود زنده</string>
+
+    <!-- Servers -->
+    <string name="servers_title">سرورها</string>
+    <string name="servers_subtitle">انتخاب کنید ترافیک شما از کجا خارج شود.</string>
+    <string name="servers_search_hint">جستجوی کشور یا سرور</string>
+    <string name="servers_auto_title">خودکار (بهترین)</string>
+    <string name="servers_auto_subtitle">مسیریابی هوشمند، سالم‌ترین سرور با کمترین تأخیر را انتخاب می‌کند.</string>
+    <string name="servers_auto_badge">هوشمند</string>
+    <string name="servers_test_all">تست همه</string>
+    <string name="servers_testing">در حال تست…</string>
+    <string name="servers_testing_wait">همهٔ سرورها بررسی می‌شوند. چند لحظه صبر کنید.</string>
+    <string name="servers_empty_title">سروری پیدا نشد</string>
+    <string name="servers_empty_subtitle">عبارت دیگری را جستجو کنید.</string>
+    <plurals name="servers_count">
+        <item quantity="one">%1$d سرور</item>
+        <item quantity="other">%1$d سرور</item>
+    </plurals>
+    <string name="servers_latency_timeout">بی‌پاسخ</string>
+    <string name="servers_latency_value">%1$s میلی‌ثانیه</string>
+    <string name="servers_healthy">سالم</string>
+    <string name="servers_unhealthy">در دسترس نیست</string>
+    <string name="servers_unsupported">گونهٔ پشتیبانی‌نشده</string>
+    <string name="servers_selected">انتخاب‌شده</string>
+    <string name="servers_refreshed">تأخیر سرورها به‌روزرسانی شد</string>
+    <string name="servers_refresh_failed">تست سرورها ممکن نشد. دوباره تلاش کنید.</string>
+    <string name="servers_auto_selected">به‌صورت خودکار %1$s انتخاب شد</string>
+    <string name="servers_selection_changed">سرور به %1$s تغییر کرد</string>
+    <string name="cd_server_row">انتخاب %1$s</string>
+    <string name="cd_server_selected">%1$s انتخاب شده است</string>
+    <string name="cd_auto_select">استفاده از انتخاب خودکار سرور</string>
+
+    <!-- Logs -->
+    <string name="logs_title">گزارش اتصال</string>
+    <string name="logs_subtitle">فقط در حافظه نگه داشته می‌شود و هرگز ارسال نمی‌شود.</string>
+    <string name="logs_empty_title">هنوز رویدادی نیست</string>
+    <string name="logs_empty_subtitle">رویدادهای اتصال و اشتراک اینجا نمایش داده می‌شوند.</string>
+    <string name="logs_clear">پاک کردن گزارش‌ها</string>
+    <string name="logs_clear_done">گزارش‌ها پاک شد</string>
+    <string name="logs_privacy">حریم خصوصی در اولویت است. تاریخچهٔ مرور یا محتوای ترافیک ثبت نمی‌شود.</string>
+    <string name="logs_detail">اطلاعات</string>
+    <string name="log_activated">فعال‌سازی کامل شد</string>
+    <string name="log_connecting">اتصال به %1$s</string>
+    <string name="log_connected">اتصال به %1$s برقرار شد</string>
+    <string name="log_disconnected">اتصال قطع شد</string>
+    <string name="log_server_selected">سرور به %1$s تغییر کرد</string>
+    <string name="log_auto_selected">انتخاب خودکار %1$s</string>
+    <string name="log_latency_tested">تست تأخیر انجام شد</string>
+    <string name="log_deactivated">حساب غیرفعال شد</string>
+
+    <!-- Settings -->
+    <string name="settings_title">تنظیمات</string>
+    <string name="settings_account_section">حساب</string>
+    <string name="settings_account_active">فعال</string>
+    <string name="settings_account_plan">اشتراک انجمن</string>
+    <string name="settings_account_manage">مدیریت حساب</string>
+    <string name="settings_subscription_section">اشتراک</string>
+    <string name="settings_subscription_status">اشتراک به‌روز است</string>
+    <string name="settings_subscription_last_refreshed">همین حالا به‌روزرسانی شد</string>
+    <string name="settings_subscription_refresh">به‌روزرسانی</string>
+    <string name="settings_manual_links">لینک‌های دستی</string>
+    <string name="settings_manual_links_sub">اجازهٔ چسباندن یک لینک اشتراک یا آدرس اشتراک</string>
+    <string name="settings_network_section">شبکه</string>
+    <string name="settings_auto_connect">اتصال خودکار</string>
+    <string name="settings_auto_connect_sub">اتصال هنگام باز شدن برنامه</string>
+    <string name="settings_start_boot">شروع با دستگاه</string>
+    <string name="settings_start_boot_sub">اتصال دوباره پس از راه‌اندازی مجدد</string>
+    <string name="settings_always_on">VPN همیشه روشن</string>
+    <string name="settings_always_on_sub">استفاده از اتصال همیشه روشن سیستم</string>
+    <string name="settings_bypass_lan">دور زدن شبکهٔ محلی</string>
+    <string name="settings_bypass_lan_sub">دسترسی به پرینتر و دستگاه‌های وای‌فای</string>
+    <string name="settings_ipv6">مسیریابی IPv6</string>
+    <string name="settings_ipv6_sub">عبور ترافیک IPv6 از تونل</string>
+    <string name="settings_dns">مبدل DNS</string>
+    <string name="settings_dns_auto">خودکار</string>
+    <string name="settings_dns_auto_sub">استفاده از DNS شبکه</string>
+    <string name="settings_dns_cloudflare">کلادفلر</string>
+    <string name="settings_dns_cloudflare_sub">1.1.1.1 · سریع و خصوصی</string>
+    <string name="settings_dns_google">گوگل</string>
+    <string name="settings_dns_google_sub">8.8.8.8 · پایدار</string>
+    <string name="settings_dns_adguard">ادگارد</string>
+    <string name="settings_dns_adguard_sub">94.140.14.14 · مسدودسازی تبلیغات</string>
+    <string name="settings_split_tunnel">پروکسی هر برنامه</string>
+    <string name="settings_split_tunnel_sub">%1$d برنامه انتخاب شده</string>
+    <string name="settings_split_tunnel_all">همهٔ برنامه‌ها</string>
+    <string name="settings_appearance_section">ظاهر</string>
+    <string name="settings_theme">پوسته</string>
+    <string name="settings_theme_system">سیستم</string>
+    <string name="settings_theme_system_sub">هم‌راه با دستگاه</string>
+    <string name="settings_theme_light_sub">رابط روشن</string>
+    <string name="settings_theme_dark_sub">چشم‌نواز و آرام</string>
+    <string name="settings_language_system_sub">زبان دستگاه شما</string>
+    <string name="settings_language_english_sub">رابط انگلیسی</string>
+    <string name="settings_language_persian_sub">رابط فارسی، راست به چپ</string>
+    <string name="settings_theme_light">روشن</string>
+    <string name="settings_theme_dark">تیره</string>
+    <string name="settings_language">زبان</string>
+    <string name="settings_language_system">زبان سیستم</string>
+    <string name="settings_language_english">English</string>
+    <string name="settings_language_persian">فارسی</string>
+    <string name="settings_persian_digits">ارقام فارسی</string>
+    <string name="settings_persian_digits_sub">نمایش اعداد به‌صورت ۱۲۳۴</string>
+    <string name="settings_privacy_section">حریم خصوصی و پشتیبانی</string>
+    <string name="settings_logs">گزارش اتصال</string>
+    <string name="settings_logs_sub">مشاهدهٔ رویدادهای اخیر</string>
+    <string name="settings_about">درباره و مجوزها</string>
+    <string name="settings_about_sub">نسخه، مجوزهای متن‌باز و حریم خصوصی</string>
+    <string name="settings_version">نسخهٔ %1$s</string>
+    <string name="settings_device_bound">فعال‌سازی متصل به دستگاه</string>
+    <string name="settings_close_sheet">بستن</string>
+
+    <!-- Account -->
+    <string name="account_title">حساب</string>
+    <string name="account_active">فعال</string>
+    <string name="account_plan">انجمن</string>
+    <string name="account_details_section">جزئیات حساب</string>
+    <string name="account_plan_label">طرح</string>
+    <string name="account_expiry">انقضا</string>
+    <string name="account_traffic">ترافیک</string>
+    <string name="account_traffic_value">%1$s از %2$s مصرف شده</string>
+    <string name="account_device">دستگاه</string>
+    <string name="account_device_id">شناسهٔ دستگاه</string>
+    <string name="account_code">کد فعال‌سازی</string>
+    <string name="account_activated">تاریخ فعال‌سازی</string>
+    <string name="account_copy_device">کپی شناسهٔ دستگاه</string>
+    <string name="account_deactivate">خروج و غیرفعال‌سازی</string>
+    <string name="account_deactivate_title">این دستگاه غیرفعال شود؟</string>
+    <string name="account_deactivate_message">فعال‌سازی از این دستگاه حذف می‌شود. در صورت وجود جایگاه، می‌توانید دوباره فعال کنید.</string>
+    <string name="account_deactivate_confirm">غیرفعال‌سازی</string>
+    <string name="account_deactivate_cancel">نگه داشتن حساب</string>
+    <string name="account_reactivate_note">فعال‌سازی به این دستگاه متصل می‌ماند. برای بازنشانی جایگاه با مدیر تماس بگیرید.</string>
+    <string name="account_secure_note">بدون گزارش ترافیک، بدون تحلیل و بدون ردیابی.</string>
+    <string name="account_copied">شناسهٔ دستگاه کپی شد.</string>
+
+    <!-- Split tunneling -->
+    <string name="split_title">پروکسی هر برنامه</string>
+    <string name="split_subtitle">انتخاب کنید کدام برنامه‌ها از تونل استفاده کنند.</string>
+    <string name="split_search_hint">جستجوی برنامه‌ها</string>
+    <string name="split_mode_all">همهٔ برنامه‌ها</string>
+    <string name="split_mode_all_desc">همهٔ برنامه‌های نصب‌شده از VPN استفاده می‌کنند.</string>
+    <string name="split_mode_only">فقط انتخاب‌شده‌ها</string>
+    <string name="split_mode_only_desc">فقط برنامه‌های انتخابی از VPN استفاده می‌کنند.</string>
+    <string name="split_mode_bypass">عبور از انتخاب‌شده‌ها</string>
+    <string name="split_mode_bypass_desc">برنامه‌های انتخاب‌شده از VPN عبور نمی‌کنند.</string>
+    <string name="split_selected_count">برنامه‌های انتخاب‌شده: %1$d</string>
+    <string name="split_none_title">برنامه‌ای پیدا نشد</string>
+    <string name="split_none_subtitle">عبارت دیگری را جستجو کنید.</string>
+    <string name="split_auto_switch_hint">با انتخاب یک برنامه، حالت به «فقط انتخاب‌شده‌ها» تغییر می‌کند.</string>
+    <string name="split_app_not_selected">انتخاب نشده</string>
+    <string name="split_preview_badge">فهرست پیش‌نمایش</string>
+    <string name="cd_app_toggle">تغییر وضعیت %1$s</string>
+
+    <!-- About / licenses -->
+    <string name="about_title">درباره</string>
+    <string name="about_version">نسخهٔ %1$s</string>
+    <string name="about_eyebrow">حریم خصوصی در طراحی</string>
+    <string name="about_intro">راهی آرام‌تر و سریع‌تر برای رسیدن به شبکهٔ انجمن.</string>
+    <string name="about_privacy_title">حریم خصوصی اول</string>
+    <string name="about_privacy_body">بدون تبلیغ، بدون تحلیل و بدون ابزار ردیابی. گزارش‌های اتصال فقط در حافظهٔ این دستگاه می‌مانند.</string>
+    <string name="about_licenses_title">مجوزهای متن‌باز</string>
+    <string name="about_license_compose">Jetpack Compose</string>
+    <string name="about_license_compose_body">مجوز Apache 2.0 · AndroidX</string>
+    <string name="about_license_kotlin">Kotlin و Coroutines</string>
+    <string name="about_license_kotlin_body">مجوز Apache 2.0 · JetBrains</string>
+    <string name="about_license_koin">Koin</string>
+    <string name="about_license_koin_body">مجوز Apache 2.0 · Kotzilla</string>
+    <string name="about_license_inter">Inter</string>
+    <string name="about_license_inter_body">مجوز SIL Open Font 1.1 · Rasmus Andersson</string>
+    <string name="about_license_vazirmatn">Vazirmatn</string>
+    <string name="about_license_vazirmatn_body">مجوز SIL Open Font 1.1 · Saber Rastikerdar</string>
+    <string name="about_singbox_title">اطلاعیهٔ موتور پروکسی</string>
+    <string name="about_singbox_body">موتور پروکسی برنامه Xray-core است که از طریق AndroidLibXrayLite نسخهٔ 26.11.26 و تحت مجوز GNU LGPL-3.0 همراه برنامه ارائه می‌شود. کتابخانه به‌صورت آفلاین در app/libs قرار دارد و در زمان اجرا دانلود نمی‌شود. Xray-core متعلق به XTLS و مشارکت‌کنندگان آن است.</string>
+    <string name="about_copyright">© ۲۰۲۶ ویرا. ساخته‌شده برای یک انجمن خصوصی.</string>
+    <string name="about_footer">با دقت ساخته شده. بدون ردیاب.</string>
+
+    <string name="value_none">—</string>
+    <string name="percent_value">٪%1$s</string>
+
+    <!-- Units -->
+    <string name="unit_bytes">بایت</string>
+    <string name="unit_kb">کیلوبایت</string>
+    <string name="unit_mb">مگابایت</string>
+    <string name="unit_gb">گیگابایت</string>
+    <string name="unit_tb">ترابایت</string>
+    <string name="unit_per_second">%1$s بر ثانیه</string>
+
+    <!-- Countries -->
+    <string name="country_nl">هلند</string>
+    <string name="country_de">آلمان</string>
+    <string name="country_gb">بریتانیا</string>
+    <string name="country_fr">فرانسه</string>
+    <string name="country_se">سوئد</string>
+    <string name="country_us">ایالات متحده</string>
+    <string name="country_ae">امارات متحده عربی</string>
+    <string name="country_tr">ترکیه</string>
+    <string name="country_sg">سنگاپور</string>
+    <string name="country_jp">ژاپن</string>
+    <string name="country_au">استرالیا</string>
+    <string name="country_ca">کانادا</string>
+    <string name="country_unknown">سایر</string>
+
+    <!-- Subscription and VPN -->
+    <string name="home_vpn_permission_denied">دسترسی VPN رد شد. ویرا بدون این دسترسی نمی‌تواند متصل شود.</string>
+    <string name="servers_subscription_title">اشتراک</string>
+    <string name="servers_subscription_subtitle">نشانی اشتراک V2Ray/Xray خود را وارد کنید</string>
+    <string name="servers_subscription_hint">https://example.com/sub</string>
+    <string name="servers_subscription_import">دریافت اشتراک</string>
+    <string name="servers_subscription_update">به‌روزرسانی اشتراک</string>
+    <string name="servers_subscription_note">فقط HTTPS. پیوندها روی همین دستگاه ذخیره می‌شوند و هرگز در گزارش‌ها نمایش داده نمی‌شوند.</string>
+    <string name="settings_subscription_active">%1$d سرور روی این دستگاه ذخیره شده است</string>
+    <string name="settings_subscription_none">هیچ اشتراکی وارد نشده است</string>
+    <string name="servers_subscription_empty">ابتدا نشانی اشتراک را وارد کنید.</string>
+    <string name="servers_subscription_clear">پاک کردن</string>
+    <string name="servers_cleared">اشتراک و سرورها پاک شدند.</string>
+    <string name="servers_import_success">%1$d سرور وارد شد. برای اندازه‌گیری تأخیر «آزمایش همه» را بزنید.</string>
+    <string name="servers_no_subscription_title">هنوز سروری نیست</string>
+    <string name="servers_no_subscription_subtitle">اشتراک خود را در بالا اضافه کنید تا سرورهای ارائه‌دهنده بارگیری شوند.</string>
+    <string name="vpn_notification_channel">اتصال VPN</string>
+    <string name="vpn_notification_title">Veyra VPN</string>
+    <string name="vpn_notification_connected">متصل به %1$s</string>
+    <string name="vpn_notification_connecting">در حال اتصال به %1$s</string>
+    <string name="vpn_notification_disconnecting">در حال قطع اتصال…</string>
+    <string name="vpn_notification_disconnect">قطع اتصال</string>
+
+</resources>

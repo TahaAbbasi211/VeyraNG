@@ -1,0 +1,188 @@
+package com.veyra.vpn.data.repository
+
+import android.content.Context
+import com.veyra.vpn.data.subscription.ProxyLinkParser
+import com.veyra.vpn.data.subscription.ServerLatencyTester
+import com.veyra.vpn.data.subscription.SubscriptionDecoder
+import com.veyra.vpn.data.subscription.SubscriptionFetcher
+import com.veyra.vpn.data.subscription.SubscriptionStore
+import com.veyra.vpn.domain.model.LogEvent
+import com.veyra.vpn.domain.model.Server
+import com.veyra.vpn.domain.model.ServerSelector
+import com.veyra.vpn.domain.repository.LogRepository
+import com.veyra.vpn.domain.repository.ServerRepository
+import com.veyra.vpn.domain.repository.SubscriptionImportResult
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+
+class ServerRepositoryImpl(
+    context: Context,
+    scope: CoroutineScope,
+    private val logs: LogRepository,
+) : ServerRepository {
+
+    private val store = SubscriptionStore(context)
+    private val fetcher = SubscriptionFetcher()
+    private val latencyTester = ServerLatencyTester(context)
+
+    private val _servers = MutableStateFlow(store.loadServers())
+    override val servers: StateFlow<List<Server>> = _servers.asStateFlow()
+
+    private val _selectedId = MutableStateFlow(store.loadSelectedId())
+    private val _isAuto = MutableStateFlow(store.loadAuto())
+    override val isAuto: StateFlow<Boolean> = _isAuto.asStateFlow()
+
+    private val _isTesting = MutableStateFlow(false)
+    override val isTesting: StateFlow<Boolean> = _isTesting.asStateFlow()
+
+    private val _subscriptionUrl = MutableStateFlow(store.loadUrl())
+    override val subscriptionUrl: StateFlow<String?> = _subscriptionUrl.asStateFlow()
+
+    private val _isImporting = MutableStateFlow(false)
+    override val isImporting: StateFlow<Boolean> = _isImporting.asStateFlow()
+
+    private val _importError = MutableStateFlow<String?>(null)
+    override val importError: StateFlow<String?> = _importError.asStateFlow()
+
+    override val isLoaded: StateFlow<Boolean> = MutableStateFlow(true).asStateFlow()
+
+    override val selectedServer: StateFlow<Server?> = combine(
+        _servers,
+        _selectedId,
+        _isAuto,
+    ) { servers, selectedId, auto ->
+        if (auto) ServerSelector.bestServer(servers)
+        else servers.firstOrNull { it.id == selectedId } ?: ServerSelector.bestServer(servers)
+    }.stateIn(
+        scope,
+        SharingStarted.Eagerly,
+        if (_isAuto.value) ServerSelector.bestServer(_servers.value)
+        else _servers.value.firstOrNull { it.id == _selectedId.value } ?: ServerSelector.bestServer(_servers.value),
+    )
+
+    override fun selectServer(serverId: String) {
+        val server = _servers.value.firstOrNull { it.id == serverId } ?: return
+        if (_selectedId.value == serverId && !_isAuto.value) return
+        _selectedId.value = serverId
+        _isAuto.value = false
+        store.saveSelectedId(serverId)
+        store.saveAuto(false)
+        logs.record(LogEvent.SERVER_SELECTED, server.name)
+    }
+
+    override fun selectAuto() {
+        _selectedId.value = null
+        _isAuto.value = true
+        store.saveSelectedId(null)
+        store.saveAuto(true)
+        val best = ServerSelector.bestServer(_servers.value)
+        if (best != null) logs.record(LogEvent.AUTO_SELECTED, best.name)
+    }
+
+    override suspend fun testAll(): Boolean {
+        if (_isTesting.value) return false
+        val snapshot = _servers.value
+        if (snapshot.isEmpty()) return false
+        _isTesting.value = true
+        return try {
+            val semaphore = Semaphore(MAX_PARALLEL_TESTS)
+            val results = coroutineScope {
+                snapshot.map { server ->
+                    async {
+                        semaphore.withPermit {
+                            server.id to latencyTester.test(server)
+                        }
+                    }
+                }.awaitAll()
+            }.toMap()
+            _servers.update { current ->
+                current.map { server ->
+                    val latency = results[server.id]
+                    if (latency == null) server.copy(latencyMs = null, isHealthy = false)
+                    else server.copy(latencyMs = latency, isHealthy = true)
+                }
+            }
+            logs.record(LogEvent.LATENCY_TESTED)
+            if (_isAuto.value) {
+                ServerSelector.bestServer(_servers.value)?.let { logs.record(LogEvent.AUTO_SELECTED, it.name) }
+            }
+            results.values.any { it != null }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } finally {
+            _isTesting.value = false
+        }
+    }
+
+    override suspend fun importSubscription(url: String): SubscriptionImportResult {
+        if (_isImporting.value) return SubscriptionImportResult.Failure("A subscription import is already running.")
+        _isImporting.value = true
+        _importError.value = null
+        return try {
+            val body = fetcher.fetch(url)
+            val links = SubscriptionDecoder.links(body).distinct()
+            if (links.isEmpty()) {
+                throw IllegalArgumentException(
+                    "No supported share links were found. Use a V2Ray/Xray subscription with VLESS, VMess, Trojan, Shadowsocks or Hysteria2 links.",
+                )
+            }
+            val parsed = links.mapNotNull { ProxyLinkParser.parse(it) }
+            if (parsed.isEmpty()) {
+                throw IllegalArgumentException("The subscription contains links, but none of them could be parsed.")
+            }
+            val servers = parsed.map { ProxyLinkParser.toServer(it) }
+            store.saveUrl(url.trim())
+            store.saveServers(servers)
+            _subscriptionUrl.value = url.trim()
+            _servers.value = servers
+            _selectedId.value = null
+            _isAuto.value = true
+            store.saveSelectedId(null)
+            store.saveAuto(true)
+            SubscriptionImportResult.Success(
+                imported = servers.size,
+                skipped = links.size - parsed.size,
+            )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Throwable) {
+            val message = error.message?.takeIf { it.isNotBlank() }
+                ?: "The subscription could not be imported."
+            _importError.value = message
+            SubscriptionImportResult.Failure(message)
+        } finally {
+            _isImporting.value = false
+        }
+    }
+
+    override suspend fun refreshSubscription(): SubscriptionImportResult {
+        val url = _subscriptionUrl.value
+            ?: return SubscriptionImportResult.Failure("Add a subscription URL first.")
+        return importSubscription(url)
+    }
+
+    override suspend fun clearSubscription() {
+        store.clear()
+        _servers.value = emptyList()
+        _subscriptionUrl.value = null
+        _selectedId.value = null
+        _isAuto.value = true
+        _importError.value = null
+    }
+
+    private companion object {
+        const val MAX_PARALLEL_TESTS = 6
+    }
+}
