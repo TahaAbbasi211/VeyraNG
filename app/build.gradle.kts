@@ -13,6 +13,20 @@ fun brandValue(key: String): String =
     brand.getProperty(key)?.takeIf { it.isNotBlank() }
         ?: error("Missing '$key' in brand.properties")
 
+/**
+ * Release signing inputs. Nothing is hard-coded: values come from environment variables
+ * (VEYRA_KEYSTORE_FILE, VEYRA_KEYSTORE_PASSWORD, VEYRA_KEY_ALIAS, VEYRA_KEY_PASSWORD) or
+ * from an optional git-ignored keystore.properties at the project root using the same
+ * names without the prefix. When neither is present the release APK is built unsigned.
+ */
+private val keystoreProperties = Properties().apply {
+    val file = rootProject.file("keystore.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
+private fun signingValue(key: String): String? =
+    System.getenv("VEYRA_$key") ?: keystoreProperties.getProperty(key)?.takeIf { it.isNotBlank() }
+
 android {
     namespace = "com.veyra.vpn"
     compileSdk = 36
@@ -59,6 +73,20 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            val keystoreFile = signingValue("KEYSTORE_FILE")?.let { file(it) }
+            val keyAlias = signingValue("KEY_ALIAS")
+            val storePassword = signingValue("KEYSTORE_PASSWORD")
+            val keyPassword = signingValue("KEY_PASSWORD") ?: storePassword
+            if (keystoreFile != null && keystoreFile.exists() && !keyAlias.isNullOrBlank() && !storePassword.isNullOrBlank()) {
+                signingConfig = signingConfigs.create("release") {
+                    this.storeFile = keystoreFile
+                    this.storePassword = storePassword
+                    this.keyAlias = keyAlias
+                    this.keyPassword = keyPassword
+                }
+            }
+            // Without signing inputs the APK stays unsigned (name ends in -unsigned.apk);
+            // docs/RELEASE.md documents how to provide them.
         }
     }
 

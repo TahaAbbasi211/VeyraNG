@@ -14,17 +14,26 @@ captures/
 
 # Local machine configuration
 local.properties
+
+# Keystores and signing inputs — NEVER commit
 keystore.properties
 *.jks
 *.keystore
+*.keystore.idsig
+*.idsig
 
 # Secrets and environment files
 .env
 backend/.env
 *.secret
+secrets/
 
-# Build logs
+# Build logs and scratch output
 build-*.log
+/*.log
+/*.txt
+hs_err_pid*
+replay_pid*
 
 # OS noise
 .DS_Store
