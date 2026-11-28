@@ -6,7 +6,7 @@ import libv2ray.CoreCallbackHandler
 import libv2ray.CoreController
 import libv2ray.Libv2ray
 import java.io.File
-import java.util.UUID
+
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** Small wrapper that initializes gomobile/Xray exactly once per process. */
@@ -20,7 +20,17 @@ object XrayEngine {
         try {
             val app = context.applicationContext
             val prefs = app.getSharedPreferences("veyra_core", Context.MODE_PRIVATE)
-            val key = prefs.getString("environment_key", null) ?: UUID.randomUUID().toString().also {
+            // Xray requires the basekey to decode to exactly 32 bytes. A key stored by an
+            // older build (a dashed UUID -> 27 bytes) makes every core start fail, so an
+            // invalid stored value is replaced with the v2rayNG-style ANDROID_ID key.
+            val stored = prefs.getString("environment_key", null)
+                ?.takeIf { BaseKeyProvider.isValid(it) }
+            val key = stored ?: BaseKeyProvider.fromAndroidId(
+                android.provider.Settings.Secure.getString(
+                    app.contentResolver,
+                    android.provider.Settings.Secure.ANDROID_ID,
+                ) ?: "",
+            ).also {
                 prefs.edit().putString("environment_key", it).apply()
             }
             val assetDir = app.getDir("assets", Context.MODE_PRIVATE)
