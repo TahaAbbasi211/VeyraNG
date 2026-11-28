@@ -153,6 +153,7 @@
     <string name="settings_split_tunnel">پروکسی هر برنامه</string>
     <string name="settings_split_tunnel_sub">%1$d برنامه انتخاب شده</string>
     <string name="settings_split_tunnel_all">همهٔ برنامه‌ها</string>
+    <string name="settings_split_apply_note">هنگام اتصال VPN اعمال می‌شود. اگر اکنون متصل هستید، برای اعمال، اتصال را قطع و دوباره وصل کنید.</string>
     <string name="settings_appearance_section">ظاهر</string>
     <string name="settings_theme">پوسته</string>
     <string name="settings_theme_system">سیستم</string>
@@ -217,7 +218,7 @@
     <string name="split_none_subtitle">عبارت دیگری را جستجو کنید.</string>
     <string name="split_auto_switch_hint">با انتخاب یک برنامه، حالت به «فقط انتخاب‌شده‌ها» تغییر می‌کند.</string>
     <string name="split_app_not_selected">انتخاب نشده</string>
-    <string name="split_preview_badge">فهرست پیش‌نمایش</string>
+    <string name="split_loading">در حال بارگذاری برنامه‌های نصب‌شده…</string>
     <string name="cd_app_toggle">تغییر وضعیت %1$s</string>
 
     <!-- About / licenses -->

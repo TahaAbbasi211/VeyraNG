@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -28,7 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -36,8 +36,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.veyra.vpn.R
+import com.veyra.vpn.data.settings.InstalledAppsLoader
 import com.veyra.vpn.domain.model.ProxyScope
-import com.veyra.vpn.domain.model.SampleApp
 import com.veyra.vpn.ui.common.localizeDigits
 import com.veyra.vpn.ui.components.EmptyState
 import com.veyra.vpn.ui.components.InfoBanner
@@ -45,7 +45,6 @@ import com.veyra.vpn.ui.components.SettingsChoiceRow
 import com.veyra.vpn.ui.components.SettingsDivider
 import com.veyra.vpn.ui.components.SettingsGroup
 import com.veyra.vpn.ui.components.SettingsSectionLabel
-import com.veyra.vpn.ui.components.StatusPill
 import com.veyra.vpn.ui.components.VeyraCard
 import com.veyra.vpn.ui.components.VeyraSearchField
 import com.veyra.vpn.ui.components.VeyraTopBar
@@ -73,13 +72,6 @@ fun SplitTunnelScreen(
             subtitle = stringResource(R.string.split_subtitle),
             onBack = onBack,
             backContentDescription = stringResource(R.string.cd_back),
-            trailing = {
-                StatusPill(
-                    text = stringResource(R.string.split_preview_badge),
-                    color = MaterialTheme.colorScheme.secondary,
-                    dot = false,
-                )
-            },
         )
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -114,6 +106,13 @@ fun SplitTunnelScreen(
                         onClick = { viewModel.setScope(ProxyScope.BYPASS_SELECTED) },
                     )
                 }
+            }
+            item {
+                InfoBanner(
+                    text = stringResource(R.string.settings_split_apply_note),
+                    icon = Icons.Rounded.Info,
+                    tone = colors.textMuted,
+                )
             }
             if (state.scope == ProxyScope.ALL) {
                 item {
@@ -153,22 +152,35 @@ fun SplitTunnelScreen(
                     )
                 }
             }
-            if (state.apps.isEmpty()) {
-                item {
+            when {
+                state.isLoading -> item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 40.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(26.dp),
+                            strokeWidth = 2.4.dp,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+                state.apps.isEmpty() -> item {
                     EmptyState(
                         icon = Icons.Rounded.Search,
                         title = stringResource(R.string.split_none_title),
                         subtitle = stringResource(R.string.split_none_subtitle),
                     )
                 }
-            } else {
-                item {
+                else -> item {
                     VeyraCard(contentPadding = PaddingValues(0.dp)) {
                         state.apps.forEachIndexed { index, app ->
                             AppRow(
                                 app = app,
-                                checked = app.id in state.selectedAppIds,
-                                onToggle = { viewModel.toggleApp(app.id) },
+                                checked = app.packageName in state.selectedAppIds,
+                                onToggle = { viewModel.toggleApp(app.packageName) },
                             )
                             if (index != state.apps.lastIndex) {
                                 SettingsDivider(indent = false)
@@ -183,12 +195,11 @@ fun SplitTunnelScreen(
 
 @Composable
 private fun AppRow(
-    app: SampleApp,
+    app: InstalledAppsLoader.AppEntry,
     checked: Boolean,
     onToggle: () -> Unit,
 ) {
     val colors = VeyraTheme.colors
-    val appColor = Color(android.graphics.Color.parseColor(app.colorHex))
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -204,19 +215,22 @@ private fun AppRow(
         Box(
             modifier = Modifier
                 .size(40.dp)
-                .background(appColor, RoundedCornerShape(12.dp)),
+                .background(
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                    RoundedCornerShape(12.dp),
+                ),
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = app.name.take(1).uppercase(),
+                text = app.label.take(1).uppercase(),
                 style = MaterialTheme.typography.titleSmall,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Bold,
             )
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = app.name,
+                text = app.label,
                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
                 color = colors.textPrimary,
                 maxLines = 1,

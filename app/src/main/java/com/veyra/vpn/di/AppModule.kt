@@ -5,6 +5,7 @@ import com.veyra.vpn.data.repository.AuthRepositoryImpl
 import com.veyra.vpn.data.repository.LogRepositoryImpl
 import com.veyra.vpn.data.repository.ServerRepositoryImpl
 import com.veyra.vpn.data.repository.VpnControllerImpl
+import com.veyra.vpn.data.settings.InstalledAppsLoader
 import com.veyra.vpn.domain.repository.AuthRepository
 import com.veyra.vpn.domain.repository.LogRepository
 import com.veyra.vpn.domain.repository.PreferencesRepository
@@ -33,6 +34,7 @@ val appModule = module {
     single<AuthRepository> { AuthRepositoryImpl(get()) }
     single<ServerRepository> { ServerRepositoryImpl(androidContext(), get(), get()) }
     single<VpnController> { VpnControllerImpl(androidContext(), get(), get()) }
+    single { InstalledAppsLoader(androidContext()) }
 
     viewModelOf(::AppViewModel)
     viewModelOf(::ActivationViewModel)

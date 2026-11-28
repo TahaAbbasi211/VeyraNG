@@ -153,6 +153,7 @@
     <string name="settings_split_tunnel">Per-app proxy</string>
     <string name="settings_split_tunnel_sub">%1$d apps selected</string>
     <string name="settings_split_tunnel_all">All apps</string>
+    <string name="settings_split_apply_note">Applied when the VPN connects. If it is already connected, disconnect and reconnect to apply.</string>
     <string name="settings_appearance_section">Appearance</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_theme_system">System</string>
@@ -216,7 +217,7 @@
     <string name="split_none_title">No apps found</string>
     <string name="split_none_subtitle">Try a different search.</string>
     <string name="split_app_not_selected">Not selected</string>
-    <string name="split_preview_badge">Preview list</string>
+    <string name="split_loading">Loading installed apps…</string>
     <string name="split_auto_switch_hint">Selecting an app switches the mode to Only selected.</string>
     <string name="cd_app_toggle">Toggle %1$s</string>
 

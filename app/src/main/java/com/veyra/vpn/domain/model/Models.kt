@@ -103,12 +103,6 @@ data class LogEntry(
     val serverName: String? = null,
 )
 
-data class SampleApp(
-    val id: String,
-    val name: String,
-    val colorHex: String,
-)
-
 object ActivationCodeValidator {
     const val PREVIEW_CODE = "VEYRA-2026"
 
