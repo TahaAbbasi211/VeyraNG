@@ -75,12 +75,9 @@ data class AppPreferences(
     val theme: ThemeMode = ThemeMode.DARK,
     val persianDigits: Boolean = false,
     val autoConnect: Boolean = true,
-    val startOnBoot: Boolean = false,
-    val alwaysOn: Boolean = false,
     val bypassLan: Boolean = true,
     val ipv6Enabled: Boolean = false,
     val dnsMode: DnsMode = DnsMode.AUTOMATIC,
-    val manualLinksEnabled: Boolean = true,
     val proxyScope: ProxyScope = ProxyScope.ALL,
     val selectedAppIds: Set<String> = emptySet(),
 )

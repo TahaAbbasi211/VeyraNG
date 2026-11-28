@@ -28,14 +28,13 @@ private object SettingsKeys {
     val theme = stringPreferencesKey("theme")
     val persianDigits = booleanPreferencesKey("persian_digits")
     val autoConnect = booleanPreferencesKey("auto_connect")
-    val startOnBoot = booleanPreferencesKey("start_on_boot")
-    val alwaysOn = booleanPreferencesKey("always_on")
     val bypassLan = booleanPreferencesKey("bypass_lan")
     val ipv6 = booleanPreferencesKey("ipv6")
     val dns = stringPreferencesKey("dns")
-    val manualLinks = booleanPreferencesKey("manual_links")
     val proxyScope = stringPreferencesKey("proxy_scope")
     val selectedApps = stringSetPreferencesKey("selected_apps")
+    // Removed settings (start_on_boot, always_on, manual_links) leave their old keys
+    // orphaned in the DataStore file; they are simply never read again.
 }
 
 class PreferencesRepositoryImpl(
@@ -54,12 +53,9 @@ class PreferencesRepositoryImpl(
                 theme = stored[SettingsKeys.theme].toThemeMode(),
                 persianDigits = stored[SettingsKeys.persianDigits] ?: false,
                 autoConnect = stored[SettingsKeys.autoConnect] ?: true,
-                startOnBoot = stored[SettingsKeys.startOnBoot] ?: false,
-                alwaysOn = stored[SettingsKeys.alwaysOn] ?: false,
                 bypassLan = stored[SettingsKeys.bypassLan] ?: true,
                 ipv6Enabled = stored[SettingsKeys.ipv6] ?: false,
                 dnsMode = stored[SettingsKeys.dns].toDnsMode(),
-                manualLinksEnabled = stored[SettingsKeys.manualLinks] ?: true,
                 proxyScope = stored[SettingsKeys.proxyScope].toProxyScope(),
                 selectedAppIds = stored[SettingsKeys.selectedApps].orEmpty(),
             )
@@ -78,14 +74,6 @@ class PreferencesRepositoryImpl(
         dataStore.edit { it[SettingsKeys.autoConnect] = enabled }
     }
 
-    override suspend fun setStartOnBoot(enabled: Boolean) {
-        dataStore.edit { it[SettingsKeys.startOnBoot] = enabled }
-    }
-
-    override suspend fun setAlwaysOn(enabled: Boolean) {
-        dataStore.edit { it[SettingsKeys.alwaysOn] = enabled }
-    }
-
     override suspend fun setBypassLan(enabled: Boolean) {
         dataStore.edit { it[SettingsKeys.bypassLan] = enabled }
     }
@@ -96,10 +84,6 @@ class PreferencesRepositoryImpl(
 
     override suspend fun setDns(mode: DnsMode) {
         dataStore.edit { it[SettingsKeys.dns] = mode.name }
-    }
-
-    override suspend fun setManualLinks(enabled: Boolean) {
-        dataStore.edit { it[SettingsKeys.manualLinks] = enabled }
     }
 
     override suspend fun setProxyScope(scope: ProxyScope) {

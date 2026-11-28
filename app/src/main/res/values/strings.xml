@@ -128,13 +128,9 @@
     <string name="settings_subscription_status">Subscription is up to date</string>
     <string name="settings_subscription_last_refreshed">Updated just now</string>
     <string name="settings_subscription_refresh">Refresh now</string>
-    <string name="settings_manual_links">Manual links</string>
-    <string name="settings_manual_links_sub">Allow a share link or subscription URL to be pasted</string>
     <string name="settings_network_section">Network</string>
     <string name="settings_auto_connect">Auto-connect</string>
     <string name="settings_auto_connect_sub">Connect when the app opens</string>
-    <string name="settings_start_boot">Start on boot</string>
-    <string name="settings_start_boot_sub">Reconnect after the device restarts</string>
     <string name="settings_always_on">Always-on VPN</string>
     <string name="settings_always_on_sub">Veyra supports it; enable it in Android system VPN settings</string>
     <string name="settings_bypass_lan">Bypass local network</string>

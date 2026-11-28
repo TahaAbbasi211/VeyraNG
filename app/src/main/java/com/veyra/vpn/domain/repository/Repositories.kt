@@ -64,12 +64,9 @@ interface PreferencesRepository {
     suspend fun setTheme(theme: ThemeMode)
     suspend fun setPersianDigits(enabled: Boolean)
     suspend fun setAutoConnect(enabled: Boolean)
-    suspend fun setStartOnBoot(enabled: Boolean)
-    suspend fun setAlwaysOn(enabled: Boolean)
     suspend fun setBypassLan(enabled: Boolean)
     suspend fun setIpv6(enabled: Boolean)
     suspend fun setDns(mode: DnsMode)
-    suspend fun setManualLinks(enabled: Boolean)
     suspend fun setProxyScope(scope: ProxyScope)
     suspend fun setSelectedApps(ids: Set<String>)
 }

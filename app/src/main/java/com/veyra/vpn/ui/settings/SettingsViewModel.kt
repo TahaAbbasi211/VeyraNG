@@ -56,16 +56,6 @@ class SettingsViewModel(
         preferencesRepository.setAutoConnect(enabled)
     }
 
-    fun setStartOnBoot(enabled: Boolean) = viewModelScope.launch {
-        preferencesRepository.setStartOnBoot(enabled)
-    }
-
-    fun setAlwaysOn(enabled: Boolean) = viewModelScope.launch {
-        // Kept for storage compatibility; the switch below opens the system screen that
-        // actually controls Always-on VPN.
-        preferencesRepository.setAlwaysOn(enabled)
-    }
-
     /** Opens the Android screen where Always-on VPN is really enabled for this app. */
     fun openAlwaysOnSystemSettings() {
         val intent = Intent(android.provider.Settings.ACTION_VPN_SETTINGS)
@@ -83,10 +73,6 @@ class SettingsViewModel(
 
     fun setDns(mode: DnsMode) = viewModelScope.launch {
         preferencesRepository.setDns(mode)
-    }
-
-    fun setManualLinks(enabled: Boolean) = viewModelScope.launch {
-        preferencesRepository.setManualLinks(enabled)
     }
 
     fun refreshSubscription() {

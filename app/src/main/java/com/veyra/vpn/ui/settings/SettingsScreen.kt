@@ -32,7 +32,6 @@ import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.FlashOn
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lan
-import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Shield
@@ -260,13 +259,6 @@ fun SettingsScreen(
                             null
                         },
                     )
-                    SettingsDivider()
-                    SettingsSwitchRow(
-                        title = stringResource(R.string.settings_manual_links),
-                        subtitle = stringResource(R.string.settings_manual_links_sub),
-                        checked = preferences.manualLinksEnabled,
-                        onCheckedChange = viewModel::setManualLinks,
-                    )
                 }
             }
 
@@ -282,14 +274,6 @@ fun SettingsScreen(
                         icon = Icons.Rounded.FlashOn,
                         checked = preferences.autoConnect,
                         onCheckedChange = viewModel::setAutoConnect,
-                    )
-                    SettingsDivider()
-                    SettingsSwitchRow(
-                        title = stringResource(R.string.settings_start_boot),
-                        subtitle = stringResource(R.string.settings_start_boot_sub),
-                        icon = Icons.Rounded.PowerSettingsNew,
-                        checked = preferences.startOnBoot,
-                        onCheckedChange = viewModel::setStartOnBoot,
                     )
                     SettingsDivider()
                     SettingsRow(
