@@ -1,7 +1,11 @@
 package com.veyra.vpn.ui.home
 
 import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.net.VpnService
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -23,6 +27,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.veyra.vpn.R
+import com.veyra.vpn.domain.model.VpnErrorCategory
 import com.veyra.vpn.domain.model.VpnPhase
 import com.veyra.vpn.ui.common.countryNameRes
 import com.veyra.vpn.ui.common.dataSizeText
@@ -181,14 +188,17 @@ fun HomeScreen(
             )
             if (state.phase == VpnPhase.ERROR && !connectionError.isNullOrBlank()) {
                 Spacer(Modifier.height(10.dp))
-                Text(
-                    text = connectionError,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.danger,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp),
+                ConnectionErrorCard(
+                    friendly = stringResource(errorCategoryRes(state.errorCategory)),
+                    raw = connectionError,
+                    onCopy = {
+                        copyErrorToClipboard(
+                            context,
+                            friendly = stringResource(errorCategoryRes(state.errorCategory)),
+                            raw = connectionError,
+                        )
+                        Toast.makeText(context, R.string.copied_to_clipboard, Toast.LENGTH_SHORT).show()
+                    },
                 )
             }
 
@@ -430,6 +440,79 @@ fun HomeScreen(
                 }
             }
             Spacer(Modifier.height(26.dp))
+        }
+    }
+}
+
+@Composable
+private fun errorCategoryRes(category: VpnErrorCategory): Int = when (category) {
+    VpnErrorCategory.PERMISSION_DENIED -> R.string.error_cat_permission
+    VpnErrorCategory.CONFIG_INVALID -> R.string.error_cat_config
+    VpnErrorCategory.TUN_INTERFACE -> R.string.error_cat_tun
+    VpnErrorCategory.TIMEOUT -> R.string.error_cat_timeout
+    VpnErrorCategory.CORE_STOPPED -> R.string.error_cat_core
+    VpnErrorCategory.OTHER -> R.string.error_cat_other
+}
+
+private fun copyErrorToClipboard(context: Context, friendly: String, raw: String) {
+    val payload = "$friendly\n\nDetails:\n$raw"
+    runCatching {
+        val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        manager.setPrimaryClip(ClipData.newPlainText("Veyra error", payload))
+    }
+}
+
+/** One plain sentence above the preserved raw error, with a copy action. */
+@Composable
+private fun ConnectionErrorCard(
+    friendly: String,
+    raw: String,
+    onCopy: () -> Unit,
+) {
+    val colors = VeyraTheme.colors
+    val copyDescription = stringResource(R.string.home_error_copy)
+    VeyraCard {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Rounded.ErrorOutline,
+                        contentDescription = null,
+                        tint = colors.danger,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = friendly,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.danger,
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = stringResource(R.string.home_error_details),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.textMuted,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = raw,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary,
+                )
+            }
+            IconCircleButton(
+                icon = Icons.Rounded.ContentCopy,
+                contentDescription = copyDescription,
+                onClick = onCopy,
+                size = 40.dp,
+                containerColor = colors.cardElevated,
+                contentColor = colors.textSecondary,
+            )
         }
     }
 }

@@ -266,6 +266,16 @@
     <string name="country_ca">کانادا</string>
     <string name="country_unknown">سایر</string>
 
+    <!-- Connection error presentation -->
+    <string name="error_cat_permission">دسترسی VPN داده نشد. اجازهٔ VPN را تأیید کنید و دوباره تلاش کنید.</string>
+    <string name="error_cat_config">این کانفیگ قابل اجرا نیست. لینک سرور یا اشتراک را بررسی کنید.</string>
+    <string name="error_cat_tun">ساخت رابط VPN روی این دستگاه ممکن نشد.</string>
+    <string name="error_cat_timeout">سرور جواب نمی‌دهد؛ مهلت اتصال به پایان رسید.</string>
+    <string name="error_cat_core">هستهٔ VPN به‌طور غیرمنتظره متوقف شد.</string>
+    <string name="error_cat_other">اتصال برقرار نشد.</string>
+    <string name="home_error_copy">کپی خطا</string>
+    <string name="home_error_details">جزئیات</string>
+
     <!-- Subscription and VPN -->
     <string name="home_vpn_permission_denied">دسترسی VPN رد شد. ویرا بدون این دسترسی نمی‌تواند متصل شود.</string>
     <string name="servers_subscription_title">اشتراک</string>

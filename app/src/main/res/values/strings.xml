@@ -266,6 +266,16 @@
     <string name="country_ca">Canada</string>
     <string name="country_unknown">Other</string>
 
+    <!-- Connection error presentation -->
+    <string name="error_cat_permission">Android denied the VPN permission. Allow Veyra in the VPN prompt and try again.</string>
+    <string name="error_cat_config">This configuration cannot run. Check the server link or your subscription.</string>
+    <string name="error_cat_tun">Android could not create the VPN interface on this device.</string>
+    <string name="error_cat_timeout">The server is not responding; the connection attempt timed out.</string>
+    <string name="error_cat_core">The VPN engine stopped unexpectedly.</string>
+    <string name="error_cat_other">The connection could not be established.</string>
+    <string name="home_error_copy">Copy error</string>
+    <string name="home_error_details">Details</string>
+
     <!-- Subscription and VPN -->
     <string name="home_vpn_permission_denied">VPN permission was denied. Veyra cannot connect without it.</string>
     <string name="servers_subscription_title">Subscription</string>

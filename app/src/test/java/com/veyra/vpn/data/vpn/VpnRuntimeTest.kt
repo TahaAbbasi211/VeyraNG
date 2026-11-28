@@ -1,7 +1,9 @@
 package com.veyra.vpn.data.vpn
 
+import com.veyra.vpn.domain.model.ErrorPresenter
 import com.veyra.vpn.domain.model.ProxyProtocol
 import com.veyra.vpn.domain.model.Server
+import com.veyra.vpn.domain.model.VpnErrorCategory
 import com.veyra.vpn.domain.model.VpnPhase
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -80,6 +82,19 @@ class VpnRuntimeTest {
         assertEquals(VpnPhase.ERROR, state.phase)
         assertEquals(node, state.server)
         assertEquals("config error: unknown transport 'kcpq'", state.errorMessage)
+    }
+
+    @Test
+    fun error_setsCategoryFromRawMessage() {
+        VpnRuntime.error("Xray-core stopped unexpectedly.")
+        assertEquals(
+            ErrorPresenter.classify("Xray-core stopped unexpectedly."),
+            VpnRuntime.connection.value.errorCategory,
+        )
+        assertEquals(VpnErrorCategory.CORE_STOPPED, VpnRuntime.connection.value.errorCategory)
+
+        VpnRuntime.error("VPN permission was not granted. Tap Connect and allow the system VPN request.")
+        assertEquals(VpnErrorCategory.PERMISSION_DENIED, VpnRuntime.connection.value.errorCategory)
     }
 
     @Test

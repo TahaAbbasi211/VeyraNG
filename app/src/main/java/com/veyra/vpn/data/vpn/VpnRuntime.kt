@@ -1,7 +1,9 @@
 package com.veyra.vpn.data.vpn
 
+import com.veyra.vpn.domain.model.ErrorPresenter
 import com.veyra.vpn.domain.model.Server
 import com.veyra.vpn.domain.model.VpnConnection
+import com.veyra.vpn.domain.model.VpnErrorCategory
 import com.veyra.vpn.domain.model.VpnPhase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -44,6 +46,7 @@ object VpnRuntime {
             phase = VpnPhase.ERROR,
             server = server,
             errorMessage = message.ifBlank { "The VPN could not start." },
+            errorCategory = ErrorPresenter.classify(message),
         )
     }
 

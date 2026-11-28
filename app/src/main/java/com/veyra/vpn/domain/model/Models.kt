@@ -31,6 +31,8 @@ data class VpnConnection(
     val uploadBytesPerSecond: Long = 0L,
     /** Human-readable, never a generic "something went wrong" placeholder. */
     val errorMessage: String? = null,
+    /** Bucket for the localized one-liner shown above [errorMessage] in the UI. */
+    val errorCategory: VpnErrorCategory = VpnErrorCategory.OTHER,
 )
 
 enum class PlanType { COMMUNITY }

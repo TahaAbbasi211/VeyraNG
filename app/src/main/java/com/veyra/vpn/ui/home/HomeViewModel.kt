@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.veyra.vpn.domain.model.AccountSession
 import com.veyra.vpn.domain.model.Server
 import com.veyra.vpn.domain.model.VpnConnection
+import com.veyra.vpn.domain.model.VpnErrorCategory
 import com.veyra.vpn.domain.model.VpnPhase
 import com.veyra.vpn.domain.repository.AuthRepository
 import com.veyra.vpn.domain.repository.ServerRepository
@@ -27,6 +28,7 @@ data class HomeUiState(
     val uploadBytesPerSecond: Long = 0L,
     val speedHistory: List<Float> = List(28) { 0f },
     val errorMessage: String? = null,
+    val errorCategory: VpnErrorCategory = VpnErrorCategory.OTHER,
 )
 
 class HomeViewModel(
@@ -73,6 +75,7 @@ class HomeViewModel(
                 uploadBytesPerSecond = base.connection.uploadBytesPerSecond,
                 speedHistory = history,
                 errorMessage = base.connection.errorMessage,
+                errorCategory = base.connection.errorCategory,
             )
         }
         .stateIn(
