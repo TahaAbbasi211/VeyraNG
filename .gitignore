@@ -41,3 +41,8 @@ Thumbs.db
 
 # Kotlin
 .kotlin/
+
+# Built artifacts and device captures
+*.apk
+*.aab
+logcat-*.txt
