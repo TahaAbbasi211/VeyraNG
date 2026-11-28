@@ -64,13 +64,15 @@ class VeyraTileService : TileService() {
             TileUiState.INACTIVE -> Tile.STATE_INACTIVE
             TileUiState.UNAVAILABLE -> Tile.STATE_UNAVAILABLE
         }
-        tile.subtitle = when (presentation.subtitle) {
-            Subtitle.SERVER_NAME -> connection.server?.name
-                ?: getString(R.string.tile_subtitle_connected)
-            Subtitle.NO_SERVER -> getString(R.string.tile_subtitle_no_server)
-            Subtitle.CONNECTING -> getString(R.string.tile_subtitle_connecting)
-            Subtitle.DISCONNECTING -> getString(R.string.tile_subtitle_disconnecting)
-            Subtitle.ERROR -> getString(R.string.tile_subtitle_error)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            tile.subtitle = when (presentation.subtitle) {
+                Subtitle.SERVER_NAME -> connection.server?.name
+                    ?: getString(R.string.tile_subtitle_connected)
+                Subtitle.NO_SERVER -> getString(R.string.tile_subtitle_no_server)
+                Subtitle.CONNECTING -> getString(R.string.tile_subtitle_connecting)
+                Subtitle.DISCONNECTING -> getString(R.string.tile_subtitle_disconnecting)
+                Subtitle.ERROR -> getString(R.string.tile_subtitle_error)
+            }
         }
         tile.updateTile()
     }
