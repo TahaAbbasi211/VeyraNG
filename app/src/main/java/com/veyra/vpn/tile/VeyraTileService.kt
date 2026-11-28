@@ -102,6 +102,7 @@ class VeyraTileService : TileService() {
     }
 
     /** Opens the app (permission flow lives there); API 34+ uses the PendingIntent overload. */
+    @android.annotation.SuppressLint("StartActivityAndCollapseDeprecated")
     private fun openApp() {
         val intent = Intent(this, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -115,7 +116,7 @@ class VeyraTileService : TileService() {
                 )
                 startActivityAndCollapse(pending)
             } else {
-                @Suppress("DEPRECATION")
+                // API < 34: only the Intent overload exists (deprecated in 34+).
                 startActivityAndCollapse(intent)
             }
         } catch (_: Throwable) {
