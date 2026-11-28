@@ -52,6 +52,11 @@
             <intent-filter>
                 <action android:name="android.net.VpnService" />
             </intent-filter>
+            <!-- Opt in so the tunnel can be enabled as the system Always-on VPN. The service
+                 handles the null-intent restart the system sends for this. -->
+            <meta-data
+                android:name="android.net.VpnService.SUPPORTS_ALWAYS_ON"
+                android:value="true" />
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="V2Ray/Xray VPN tunnel" />

@@ -2,6 +2,7 @@ package com.veyra.vpn.ui.settings
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.Intent
 import android.widget.Toast
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -60,7 +61,16 @@ class SettingsViewModel(
     }
 
     fun setAlwaysOn(enabled: Boolean) = viewModelScope.launch {
+        // Kept for storage compatibility; the switch below opens the system screen that
+        // actually controls Always-on VPN.
         preferencesRepository.setAlwaysOn(enabled)
+    }
+
+    /** Opens the Android screen where Always-on VPN is really enabled for this app. */
+    fun openAlwaysOnSystemSettings() {
+        val intent = Intent(android.provider.Settings.ACTION_VPN_SETTINGS)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { context.startActivity(intent) }
     }
 
     fun setBypassLan(enabled: Boolean) = viewModelScope.launch {

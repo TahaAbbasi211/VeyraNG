@@ -88,10 +88,51 @@ class VeyraVpnService : VpnService() {
             }
             ACTION_DISCONNECT -> stopVpn()
             else -> {
-                if (!running) { stopSelf(); return START_NOT_STICKY }
+                // The system Always-on VPN restart (and VpnService.SERVICE_INTERFACE) delivers
+                // a null-intent start: reconnect the persisted selection without any UI.
+                val systemStart = intent == null || intent.action == VpnService.SERVICE_INTERFACE
+                if (!systemStart || running || connectInProgress) {
+                    if (!running) { stopSelf(); return START_NOT_STICKY }
+                    return START_NOT_STICKY
+                }
+                val server = lastSelectedServer()
+                if (server == null) {
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
+                if (prepare(this) != null) {
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
+                val token = synchronized(stateLock) {
+                    generation++
+                    connectInProgress = true
+                    generation
+                }
+                activeServer = server
+                VpnRuntime.connecting(server)
+                startForegroundCompat(notification(server, null))
+                startWatchdog(token)
+                connectJob = scope.launch {
+                    try {
+                        connect(server, token)
+                    } finally {
+                        if (token == generation) connectInProgress = false
+                    }
+                }
             }
         }
         return START_NOT_STICKY
+    }
+
+    /** Server persisted by the Servers screen, used for system-initiated starts (Always-on). */
+    private fun lastSelectedServer(): Server? = try {
+        org.koin.core.context.GlobalContext.get()
+            .get<com.veyra.vpn.domain.repository.ServerRepository>()
+            .selectedServer
+            .value
+    } catch (_: Exception) {
+        null
     }
 
     override fun onRevoke() {

@@ -292,12 +292,11 @@ fun SettingsScreen(
                         onCheckedChange = viewModel::setStartOnBoot,
                     )
                     SettingsDivider()
-                    SettingsSwitchRow(
+                    SettingsRow(
                         title = stringResource(R.string.settings_always_on),
                         subtitle = stringResource(R.string.settings_always_on_sub),
                         icon = Icons.Rounded.AllInclusive,
-                        checked = preferences.alwaysOn,
-                        onCheckedChange = viewModel::setAlwaysOn,
+                        onClick = viewModel::openAlwaysOnSystemSettings,
                     )
                     SettingsDivider()
                     SettingsSwitchRow(

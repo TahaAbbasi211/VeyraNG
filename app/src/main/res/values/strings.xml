@@ -136,7 +136,7 @@
     <string name="settings_start_boot">Start on boot</string>
     <string name="settings_start_boot_sub">Reconnect after the device restarts</string>
     <string name="settings_always_on">Always-on VPN</string>
-    <string name="settings_always_on_sub">Use the system always-on connection</string>
+    <string name="settings_always_on_sub">Veyra supports it; enable it in Android system VPN settings</string>
     <string name="settings_bypass_lan">Bypass local network</string>
     <string name="settings_bypass_lan_sub">Reach printers and devices on your Wi-Fi</string>
     <string name="settings_ipv6">IPv6 routing</string>

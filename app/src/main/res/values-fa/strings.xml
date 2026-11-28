@@ -136,7 +136,7 @@
     <string name="settings_start_boot">شروع با دستگاه</string>
     <string name="settings_start_boot_sub">اتصال دوباره پس از راه‌اندازی مجدد</string>
     <string name="settings_always_on">VPN همیشه روشن</string>
-    <string name="settings_always_on_sub">استفاده از اتصال همیشه روشن سیستم</string>
+    <string name="settings_always_on_sub">ویرا از آن پشتیبانی می‌کند؛ در تنظیمات VPN اندروید فعالش کنید</string>
     <string name="settings_bypass_lan">دور زدن شبکهٔ محلی</string>
     <string name="settings_bypass_lan_sub">دسترسی به پرینتر و دستگاه‌های وای‌فای</string>
     <string name="settings_ipv6">مسیریابی IPv6</string>
