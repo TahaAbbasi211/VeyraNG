@@ -188,15 +188,12 @@ fun HomeScreen(
             )
             if (state.phase == VpnPhase.ERROR && !connectionError.isNullOrBlank()) {
                 Spacer(Modifier.height(10.dp))
+                val friendly = stringResource(errorCategoryRes(state.errorCategory))
                 ConnectionErrorCard(
-                    friendly = stringResource(errorCategoryRes(state.errorCategory)),
+                    friendly = friendly,
                     raw = connectionError,
                     onCopy = {
-                        copyErrorToClipboard(
-                            context,
-                            friendly = stringResource(errorCategoryRes(state.errorCategory)),
-                            raw = connectionError,
-                        )
+                        copyErrorToClipboard(context, friendly = friendly, raw = connectionError)
                         Toast.makeText(context, R.string.copied_to_clipboard, Toast.LENGTH_SHORT).show()
                     },
                 )

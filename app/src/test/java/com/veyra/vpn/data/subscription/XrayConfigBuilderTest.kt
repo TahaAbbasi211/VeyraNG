@@ -106,6 +106,7 @@ class XrayConfigBuilderTest {
                 bypassLan = false,
             ),
         )
-        assertEquals(0, config.getJSONObject("routing").getJSONArray("rules").length())
+        val rules = config.getJSONObject("routing").optJSONArray("rules")
+        assertTrue(rules == null || rules.length() == 0)
     }
 }

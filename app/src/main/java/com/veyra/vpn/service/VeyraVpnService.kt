@@ -515,17 +515,16 @@ class VeyraVpnService : VpnService() {
         stopForeground(STOP_FOREGROUND_REMOVE)
     }
 
-    private companion object {
+    companion object {
+        private const val CHANNEL_ID = "veyra_vpn"
+        private const val NOTIFICATION_ID = 4102
+        private const val CONNECT_WATCHDOG_MS = 20_000L
+
         const val ACTION_CONNECT = "com.veyra.vpn.action.CONNECT"
         const val ACTION_DISCONNECT = "com.veyra.vpn.action.DISCONNECT"
         const val EXTRA_LINK = "com.veyra.vpn.extra.LINK"
         const val EXTRA_NAME = "com.veyra.vpn.extra.NAME"
-        private const val CHANNEL_ID = "veyra_vpn"
-        private const val NOTIFICATION_ID = 4102
-        private const val CONNECT_WATCHDOG_MS = 20_000L
-    }
 
-    companion object {
         fun connect(context: Context, server: Server) {
             val intent = Intent(context, VeyraVpnService::class.java)
                 .setAction(ACTION_CONNECT)
