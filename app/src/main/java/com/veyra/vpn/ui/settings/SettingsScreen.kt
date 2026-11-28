@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.FlashOn
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lan
+import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Shield
@@ -356,6 +357,13 @@ fun SettingsScreen(
                         subtitle = stringResource(R.string.settings_logs_sub),
                         icon = Icons.AutoMirrored.Rounded.ReceiptLong,
                         onClick = onOpenLogs,
+                    )
+                    SettingsDivider()
+                    SettingsRow(
+                        title = stringResource(R.string.settings_add_tile),
+                        subtitle = stringResource(R.string.settings_add_tile_sub),
+                        icon = Icons.Rounded.Build,
+                        onClick = viewModel::addQuickTile,
                     )
                     SettingsDivider()
                     SettingsRow(

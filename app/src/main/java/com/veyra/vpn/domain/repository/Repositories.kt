@@ -26,6 +26,7 @@ interface ServerRepository {
     fun selectAuto()
     suspend fun addManualLinks(links: List<String>, originName: String = "Manual"): ManualImportResult
     suspend fun addManualConf(confText: String, suggestedName: String): ManualImportResult
+    suspend fun updateManual(oldId: String, newLink: String, newName: String): ManualImportResult
     suspend fun renameManual(serverId: String, name: String)
     suspend fun deleteManual(serverId: String)
     suspend fun testAll(): Boolean

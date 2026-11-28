@@ -481,6 +481,63 @@ object ProxyLinkParser {
 
     private const val BASE64_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 
+    /**
+     * Byte-level base64 decoder accepting BOTH the standard and the URL-safe alphabet
+     * (padding optional). Returns null on illegal characters. Needed for WireGuard key
+     * validation, where the 32 decoded bytes - not the string length - matter.
+     */
+    fun decodeBase64ToBytes(value: String): ByteArray? {
+        val cleaned = value.trim().trimEnd('=')
+        if (cleaned.isEmpty()) return null
+        val out = ByteArray(cleaned.length * 3 / 4 + 1)
+        var outIndex = 0
+        var buffer = 0
+        var bits = 0
+        for (character in cleaned) {
+            val index = when (character) {
+                '-' -> 62
+                '_' -> 63
+                else -> BASE64_ALPHABET.indexOf(character).let { if (it < 0) return null else it }
+            }
+            buffer = (buffer shl 6) or index
+            bits += 6
+            if (bits >= 8) {
+                bits -= 8
+                out[outIndex++] = ((buffer shr bits) and 0xff).toByte()
+            }
+        }
+        return out.copyOf(outIndex)
+    }
+
+    /** Pure standard-base64 encoder (API 24-safe counterpart of [decodeBase64]). */
+    fun encodeBase64(bytes: ByteArray): String {
+        val alphabet = BASE64_ALPHABET
+        val builder = StringBuilder((bytes.size + 2) / 3 * 4)
+        var i = 0
+        while (i + 3 <= bytes.size) {
+            val n = ((bytes[i].toInt() and 0xff) shl 16) or
+                ((bytes[i + 1].toInt() and 0xff) shl 8) or
+                (bytes[i + 2].toInt() and 0xff)
+            builder.append(alphabet[(n shr 18) and 63])
+                .append(alphabet[(n shr 12) and 63])
+                .append(alphabet[(n shr 6) and 63])
+                .append(alphabet[n and 63])
+            i += 3
+        }
+        val remaining = bytes.size - i
+        if (remaining == 1) {
+            val n = (bytes[i].toInt() and 0xff) shl 16
+            builder.append(alphabet[(n shr 18) and 63]).append(alphabet[(n shr 12) and 63]).append("==")
+        } else if (remaining == 2) {
+            val n = ((bytes[i].toInt() and 0xff) shl 16) or ((bytes[i + 1].toInt() and 0xff) shl 8)
+            builder.append(alphabet[(n shr 18) and 63])
+                .append(alphabet[(n shr 12) and 63])
+                .append(alphabet[(n shr 6) and 63])
+                .append('=')
+        }
+        return builder.toString()
+    }
+
     private fun stableId(rawLink: String): String {
         val digest = MessageDigest.getInstance("SHA-256").digest(rawLink.toByteArray(StandardCharsets.UTF_8))
         return digest.take(12).joinToString("") { "%02x".format(it.toInt() and 0xff) }

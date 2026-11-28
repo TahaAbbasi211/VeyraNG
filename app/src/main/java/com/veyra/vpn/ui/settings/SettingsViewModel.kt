@@ -2,6 +2,7 @@ package com.veyra.vpn.ui.settings
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.ComponentName
 import android.content.Intent
 import android.widget.Toast
 import androidx.lifecycle.ViewModel
@@ -51,6 +52,37 @@ class SettingsViewModel(
 
     fun setAutoConnect(enabled: Boolean) = viewModelScope.launch {
         preferencesRepository.setAutoConnect(enabled)
+    }
+
+    /**
+     * Asks the system to show the "add tile" prompt (Android 13+). On older versions or
+     * when the OEM (MIUI) refuses the request, the user gets manual instructions.
+     */
+    fun addQuickTile() {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
+            Toast.makeText(context, R.string.settings_add_tile_manual, Toast.LENGTH_LONG).show()
+            return
+        }
+        val statusBarManager = context.getSystemService(android.app.StatusBarManager::class.java)
+        val component = ComponentName(context, com.veyra.vpn.tile.VeyraTileService::class.java)
+        val icon = android.graphics.drawable.Icon.createWithResource(context, R.drawable.ic_tile_veyra)
+        val executor = java.util.concurrent.Executors.newSingleThreadExecutor()
+        runCatching {
+            statusBarManager.requestAddTileService(
+                component,
+                context.getString(R.string.app_name),
+                icon,
+                executor,
+            ) { result ->
+                if (result != android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED) {
+                    android.os.Handler(context.mainLooper).post {
+                        Toast.makeText(context, R.string.settings_add_tile_manual, Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        }.onFailure {
+            Toast.makeText(context, R.string.settings_add_tile_manual, Toast.LENGTH_LONG).show()
+        }
     }
 
     /** Opens the Android screen where Always-on VPN is really enabled for this app. */

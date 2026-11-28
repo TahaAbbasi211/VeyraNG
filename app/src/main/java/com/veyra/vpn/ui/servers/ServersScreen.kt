@@ -24,10 +24,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Dns
+import androidx.compose.material.icons.rounded.DriveFileRenameOutline
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Link
@@ -72,6 +75,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -106,6 +110,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun ServersScreen(
+    onOpenManualServer: (String?) -> Unit = {},
     viewModel: ServersViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -117,6 +122,7 @@ fun ServersScreen(
     var subscriptionInput by rememberSaveable { mutableStateOf("") }
     var showAddSheet by rememberSaveable { mutableStateOf(false) }
     var showHttpProxyDialog by rememberSaveable { mutableStateOf(false) }
+    var editingServer by remember { mutableStateOf<Server?>(null) }
     var renamingServer by remember { mutableStateOf<Server?>(null) }
     val clipboardManager = LocalClipboardManager.current
     val filePickerLauncher = rememberLauncherForActivityResult(
@@ -136,19 +142,6 @@ fun ServersScreen(
             viewModel.messages.collect { message ->
                 snackbarHostState.showSnackbar(message)
             }
-        }
-        FloatingActionButton(
-            onClick = { showAddSheet = true },
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(bottom = 96.dp, end = 16.dp),
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Add,
-                contentDescription = stringResource(R.string.servers_add_cd),
-            )
         }
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -268,8 +261,16 @@ fun ServersScreen(
                                 server = server,
                                 selected = server.id == state.selectedServerId,
                                 onSelect = { viewModel.selectServer(server.id) },
+                                onEdit = {
+                                    editingServer = server
+                                    onOpenManualServer(server.id)
+                                },
                                 onRename = { renamingServer = server },
                                 onDelete = { viewModel.deleteManual(server.id) },
+                                onCopyLink = {
+                                    clipboardManager.setText(AnnotatedString(server.rawLink))
+                                    scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.servers_copy_link)) }
+                                },
                             )
                             if (index != state.manualServers.lastIndex) {
                                 Box(
@@ -313,6 +314,19 @@ fun ServersScreen(
                 }
             }
         }
+        FloatingActionButton(
+            onClick = { showAddSheet = true },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(bottom = 96.dp, end = 16.dp),
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Add,
+                contentDescription = stringResource(R.string.servers_add_cd),
+            )
+        }
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier
@@ -339,6 +353,10 @@ fun ServersScreen(
             onHttpProxy = {
                 showAddSheet = false
                 showHttpProxyDialog = true
+            },
+            onManualServer = {
+                showAddSheet = false
+                onOpenManualServer(null)
             },
         )
     }
@@ -368,8 +386,10 @@ private fun ManualServerRow(
     server: Server,
     selected: Boolean,
     onSelect: () -> Unit,
+    onEdit: () -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
+    onCopyLink: () -> Unit,
 ) {
     val colors = VeyraTheme.colors
     Row(
@@ -418,9 +438,25 @@ private fun ManualServerRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        IconButton(onClick = onRename) {
+        IconButton(onClick = onEdit) {
             Icon(
                 imageVector = Icons.Rounded.Edit,
+                contentDescription = stringResource(R.string.mf_title_edit),
+                tint = colors.textSecondary,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+        IconButton(onClick = onCopyLink) {
+            Icon(
+                imageVector = Icons.Rounded.ContentCopy,
+                contentDescription = stringResource(R.string.servers_copy_link),
+                tint = colors.textSecondary,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+        IconButton(onClick = onRename) {
+            Icon(
+                imageVector = Icons.Rounded.DriveFileRenameOutline,
                 contentDescription = stringResource(R.string.servers_rename),
                 tint = colors.textSecondary,
                 modifier = Modifier.size(18.dp),
@@ -444,6 +480,7 @@ private fun AddConfigSheet(
     onPaste: () -> Unit,
     onFile: () -> Unit,
     onHttpProxy: () -> Unit,
+    onManualServer: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
@@ -483,6 +520,12 @@ private fun AddConfigSheet(
                     title = stringResource(R.string.servers_add_http),
                     icon = Icons.Rounded.Language,
                     onClick = onHttpProxy,
+                )
+                SettingsDivider()
+                SettingsRow(
+                    title = stringResource(R.string.servers_add_manual),
+                    icon = Icons.Rounded.Tune,
+                    onClick = onManualServer,
                 )
             }
         }

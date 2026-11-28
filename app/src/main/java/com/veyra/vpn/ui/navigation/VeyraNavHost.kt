@@ -13,6 +13,7 @@ import com.veyra.vpn.ui.about.AboutScreen
 import com.veyra.vpn.ui.account.AccountScreen
 import com.veyra.vpn.ui.home.HomeScreen
 import com.veyra.vpn.ui.logs.LogsScreen
+import com.veyra.vpn.ui.manual.ManualServerScreen
 import com.veyra.vpn.ui.servers.ServersScreen
 import com.veyra.vpn.ui.settings.SettingsScreen
 import com.veyra.vpn.ui.settings.SplitTunnelScreen
@@ -38,7 +39,16 @@ fun VeyraNavHost(
             )
         }
         composable(Routes.SERVERS) {
-            ServersScreen()
+            ServersScreen(
+                onOpenManualServer = { serverId ->
+                    val route = if (serverId != null) {
+                        Routes.MANUAL_SERVER.replace("{serverId}", serverId)
+                    } else {
+                        Routes.MANUAL_SERVER
+                    }
+                    navController.navigate(route)
+                },
+            )
         }
         composable(Routes.SETTINGS) {
             SettingsScreen(
@@ -59,6 +69,21 @@ fun VeyraNavHost(
         }
         composable(Routes.SPLIT_TUNNEL) {
             SplitTunnelScreen(onBack = { navController.popBackStack() })
+        }
+        composable(
+            Routes.MANUAL_SERVER,
+            arguments = listOf(
+                androidx.navigation.navArgument("serverId") {
+                    type = androidx.navigation.NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+            ),
+        ) { entry ->
+            ManualServerScreen(
+                editServerId = entry.arguments?.getString("serverId"),
+                onBack = { navController.popBackStack() },
+            )
         }
     }
 }

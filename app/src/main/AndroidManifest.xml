@@ -65,6 +65,17 @@
         </service>
 
         <service
+            android:name=".tile.VeyraTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_veyra"
+            android:label="Veyra"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
             android:enabled="false"
             android:exported="false">

@@ -220,6 +220,32 @@ class ServerRepositoryImpl(
         return ManualImportResult.Success(added = 1, duplicates = 0, invalid = 0)
     }
 
+    override suspend fun updateManual(oldId: String, newLink: String, newName: String): ManualImportResult {
+        val parsed = ProxyLinkParser.parse(newLink)
+            ?: return ManualImportResult.Failure("The edited configuration is not a valid link.")
+        val newServer = ProxyLinkParser.toServer(parsed, ServerOrigin.MANUAL)
+            .let { if (newName.isNotBlank()) it.copy(name = newName.trim()) else it }
+        val manual = store.loadManual().map { it.copy(origin = ServerOrigin.MANUAL) }
+        val others = manual.filter { it.id != oldId }
+        if (others.any { it.id == newServer.id } && newServer.id != oldId) {
+            return ManualImportResult.Success(added = 0, duplicates = 1, invalid = 0)
+        }
+        store.saveManual(others + newServer)
+        _servers.value = _servers.value
+            .mapNotNull { entry ->
+                when {
+                    entry.id == oldId && entry.origin == ServerOrigin.MANUAL -> null
+                    entry.id == newServer.id && entry.id != oldId -> null
+                    else -> entry
+                }
+            } + newServer
+        if (_selectedId.value == oldId) {
+            _selectedId.value = newServer.id
+            store.saveSelectedId(newServer.id)
+        }
+        return ManualImportResult.Success(added = 1, duplicates = 0, invalid = 0)
+    }
+
     override suspend fun renameManual(serverId: String, name: String) {
         val trimmed = name.trim()
         if (trimmed.isBlank()) return

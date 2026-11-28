@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Simple monochrome Veyra mark: a bold V stroke inside a rounded shield shape. -->
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M12,2 L20,5 V12 C20,17 16.5,20.6 12,22 C7.5,20.6 4,17 4,12 V5 Z M8.2,7.5 L12,16 L15.8,7.5 H13.9 L12,12.2 L10.1,7.5 Z" />
+</vector>
