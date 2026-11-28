@@ -21,27 +21,40 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Dns
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.NetworkCheck
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,8 +62,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -72,7 +89,11 @@ import com.veyra.vpn.ui.components.InfoBanner
 import com.veyra.vpn.ui.components.LatencyChip
 import com.veyra.vpn.ui.components.PrimaryButton
 import com.veyra.vpn.ui.components.ScreenHeader
+import androidx.compose.material3.ExperimentalMaterial3Api
 import com.veyra.vpn.ui.components.SectionHeader
+import com.veyra.vpn.ui.components.SettingsDivider
+import com.veyra.vpn.ui.components.SettingsGroup
+import com.veyra.vpn.ui.components.SettingsRow
 import com.veyra.vpn.ui.components.SoftButton
 import com.veyra.vpn.ui.components.StatusPill
 import com.veyra.vpn.ui.components.VeyraCard
@@ -80,6 +101,7 @@ import com.veyra.vpn.ui.components.VeyraSearchField
 import com.veyra.vpn.ui.theme.Dimens
 import com.veyra.vpn.ui.theme.LocalPersianDigits
 import com.veyra.vpn.ui.theme.VeyraTheme
+import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -90,18 +112,44 @@ fun ServersScreen(
     val colors = VeyraTheme.colors
     val persianDigits = LocalPersianDigits.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var subscriptionInput by rememberSaveable { mutableStateOf("") }
-    LaunchedEffect(state.subscriptionUrl) {
-        state.subscriptionUrl?.takeIf { it.isNotBlank() }?.let { subscriptionInput = it }
-    }
-
-    LaunchedEffect(Unit) {
-        viewModel.messages.collect { message ->
-            snackbarHostState.showSnackbar(message)
+    var showAddSheet by rememberSaveable { mutableStateOf(false) }
+    var showHttpProxyDialog by rememberSaveable { mutableStateOf(false) }
+    var renamingServer by remember { mutableStateOf<Server?>(null) }
+    val clipboardManager = LocalClipboardManager.current
+    val filePickerLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            val text = context.contentResolver.openInputStream(uri)
+                ?.bufferedReader()?.use { it.readText() }
+            if (!text.isNullOrBlank()) viewModel.addFromText(text)
         }
     }
-
     Box(modifier = Modifier.fillMaxSize()) {
+        LaunchedEffect(state.subscriptionUrl) {
+            state.subscriptionUrl?.takeIf { it.isNotBlank() }?.let { subscriptionInput = it }
+        }
+        LaunchedEffect(Unit) {
+            viewModel.messages.collect { message ->
+                snackbarHostState.showSnackbar(message)
+            }
+        }
+        FloatingActionButton(
+            onClick = { showAddSheet = true },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(bottom = 96.dp, end = 16.dp),
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Add,
+                contentDescription = stringResource(R.string.servers_add_cd),
+            )
+        }
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
@@ -202,6 +250,40 @@ fun ServersScreen(
                     )
                 }
             }
+            if (state.manualServers.isNotEmpty()) {
+                item {
+                    Column(modifier = Modifier.padding(top = 4.dp)) {
+                        SectionHeader(text = stringResource(R.string.servers_manual_group))
+                        Text(
+                            text = stringResource(R.string.servers_manual_hint),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.textMuted,
+                        )
+                    }
+                }
+                item {
+                    VeyraCard(contentPadding = PaddingValues(0.dp)) {
+                        state.manualServers.forEachIndexed { index, server ->
+                            ManualServerRow(
+                                server = server,
+                                selected = server.id == state.selectedServerId,
+                                onSelect = { viewModel.selectServer(server.id) },
+                                onRename = { renamingServer = server },
+                                onDelete = { viewModel.deleteManual(server.id) },
+                            )
+                            if (index != state.manualServers.lastIndex) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = 62.dp)
+                                        .height(1.dp)
+                                        .background(VeyraTheme.colors.cardBorder),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
             if (state.groups.isEmpty()) {
                 item {
                     if (state.totalServerCount == 0 && state.query.isBlank()) {
@@ -238,6 +320,263 @@ fun ServersScreen(
                 .padding(16.dp),
         )
     }
+    if (showAddSheet) {
+        AddConfigSheet(
+            onDismiss = { showAddSheet = false },
+            onPaste = {
+                showAddSheet = false
+                val clipboard = clipboardManager.getText()?.toString()
+                if (clipboard.isNullOrBlank()) {
+                    scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.servers_clipboard_empty)) }
+                } else {
+                    viewModel.addFromText(clipboard)
+                }
+            },
+            onFile = {
+                showAddSheet = false
+                filePickerLauncher.launch(arrayOf("text/*", "application/json", "application/octet-stream"))
+            },
+            onHttpProxy = {
+                showAddSheet = false
+                showHttpProxyDialog = true
+            },
+        )
+    }
+    if (showHttpProxyDialog) {
+        HttpProxyDialog(
+            onDismiss = { showHttpProxyDialog = false },
+            onSave = { host, port, user, pass, tls, name ->
+                showHttpProxyDialog = false
+                viewModel.addHttpProxy(host, port, user, pass, tls, name)
+            },
+        )
+    }
+    renamingServer?.let { target ->
+        RenameDialog(
+            currentName = target.name,
+            onDismiss = { renamingServer = null },
+            onSave = { newName ->
+                viewModel.renameManual(target.id, newName)
+                renamingServer = null
+            },
+        )
+    }
+}
+
+@Composable
+private fun ManualServerRow(
+    server: Server,
+    selected: Boolean,
+    onSelect: () -> Unit,
+    onRename: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val colors = VeyraTheme.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.055f) else Color.Transparent)
+            .selectable(
+                selected = selected,
+                enabled = server.unsupportedReason == null,
+                role = Role.RadioButton,
+                onClick = onSelect,
+            )
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .background(colors.cardElevated, RoundedCornerShape(11.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Dns,
+                contentDescription = null,
+                tint = if (server.isHealthy) colors.textSecondary else colors.danger,
+                modifier = Modifier.size(17.dp),
+            )
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = server.name,
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = when {
+                    server.unsupportedReason != null -> stringResource(R.string.servers_unsupported)
+                    else -> "${server.city} · ${server.protocol.name}"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = if (server.isHealthy) colors.textMuted else colors.danger,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        IconButton(onClick = onRename) {
+            Icon(
+                imageVector = Icons.Rounded.Edit,
+                contentDescription = stringResource(R.string.servers_rename),
+                tint = colors.textSecondary,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+        IconButton(onClick = onDelete) {
+            Icon(
+                imageVector = Icons.Rounded.DeleteOutline,
+                contentDescription = stringResource(R.string.servers_delete),
+                tint = colors.danger,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AddConfigSheet(
+    onDismiss: () -> Unit,
+    onPaste: () -> Unit,
+    onFile: () -> Unit,
+    onHttpProxy: () -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = VeyraTheme.colors.canvas,
+        contentColor = VeyraTheme.colors.textPrimary,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Dimens.ScreenPadding)
+                .padding(bottom = 24.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.servers_add_sheet_title),
+                style = MaterialTheme.typography.headlineSmall,
+                color = VeyraTheme.colors.textPrimary,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(bottom = 12.dp),
+            )
+            SettingsGroup {
+                SettingsRow(
+                    title = stringResource(R.string.servers_add_paste),
+                    icon = Icons.Rounded.ContentPaste,
+                    onClick = onPaste,
+                )
+                SettingsDivider()
+                SettingsRow(
+                    title = stringResource(R.string.servers_add_file),
+                    icon = Icons.Rounded.Description,
+                    onClick = onFile,
+                )
+                SettingsDivider()
+                SettingsRow(
+                    title = stringResource(R.string.servers_add_http),
+                    icon = Icons.Rounded.Language,
+                    onClick = onHttpProxy,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HttpProxyDialog(
+    onDismiss: () -> Unit,
+    onSave: (host: String, port: String, user: String, pass: String, tls: Boolean, name: String) -> Unit,
+) {
+    var host by rememberSaveable { mutableStateOf("") }
+    var port by rememberSaveable { mutableStateOf("") }
+    var user by rememberSaveable { mutableStateOf("") }
+    var pass by rememberSaveable { mutableStateOf("") }
+    var name by rememberSaveable { mutableStateOf("") }
+    var tls by rememberSaveable { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.servers_add_http)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = host,
+                    onValueChange = { host = it },
+                    label = { Text(stringResource(R.string.servers_http_host)) },
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    value = port,
+                    onValueChange = { port = it.filter { c -> c.isDigit() }.take(5) },
+                    label = { Text(stringResource(R.string.servers_http_port)) },
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    value = user,
+                    onValueChange = { user = it },
+                    label = { Text(stringResource(R.string.servers_http_user)) },
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    value = pass,
+                    onValueChange = { pass = it },
+                    label = { Text(stringResource(R.string.servers_http_pass)) },
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(R.string.servers_http_name)) },
+                    singleLine = true,
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.Checkbox(checked = tls, onCheckedChange = { tls = it })
+                    Text(stringResource(R.string.servers_http_tls), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(host, port, user, pass, tls, name) }) {
+                Text(stringResource(R.string.action_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+        },
+    )
+}
+
+@Composable
+private fun RenameDialog(
+    currentName: String,
+    onDismiss: () -> Unit,
+    onSave: (String) -> Unit,
+) {
+    var value by rememberSaveable { mutableStateOf(currentName) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.servers_rename_title)) },
+        text = {
+            OutlinedTextField(
+                value = value,
+                onValueChange = { value = it },
+                label = { Text(stringResource(R.string.servers_rename_hint)) },
+                singleLine = true,
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(value) }) { Text(stringResource(R.string.action_save)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+        },
+    )
 }
 
 @Composable

@@ -5,7 +5,10 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.veyra.vpn.R
+import com.veyra.vpn.data.subscription.ImportAnalyzer
+import com.veyra.vpn.data.subscription.ImportInput
 import com.veyra.vpn.domain.model.Server
+import com.veyra.vpn.domain.model.ServerOrigin
 import com.veyra.vpn.domain.repository.ServerRepository
 import com.veyra.vpn.domain.repository.SubscriptionImportResult
 import com.veyra.vpn.ui.common.countryNameRes
@@ -25,6 +28,7 @@ data class ServerGroup(
 
 data class ServersUiState(
     val groups: List<ServerGroup> = emptyList(),
+    val manualServers: List<Server> = emptyList(),
     val totalCount: Int = 0,
     val totalServerCount: Int = 0,
     val isAuto: Boolean = true,
@@ -48,6 +52,7 @@ class ServersViewModel(
 
     private data class BaseState(
         val groups: List<ServerGroup>,
+        val manualServers: List<Server>,
         val totalCount: Int,
         val totalServerCount: Int,
         val isAuto: Boolean,
@@ -83,7 +88,9 @@ class ServersViewModel(
                     countryName.contains(trimmed, ignoreCase = true)
             }
         }
+        val manualServers = servers.filter { it.origin == ServerOrigin.MANUAL }
         val groups = filtered
+            .filter { it.origin == ServerOrigin.SUBSCRIPTION }
             .groupBy { it.countryCode }
             .map { (countryCode, countryServers) ->
                 ServerGroup(
@@ -100,6 +107,7 @@ class ServersViewModel(
             )
         BaseState(
             groups = groups,
+            manualServers = manualServers,
             totalCount = filtered.size,
             totalServerCount = servers.size,
             isAuto = isAuto,
@@ -120,6 +128,7 @@ class ServersViewModel(
     val state: StateFlow<ServersUiState> = combine(baseState, subscriptionState) { base, subscription ->
         ServersUiState(
             groups = base.groups,
+            manualServers = base.manualServers,
             totalCount = base.totalCount,
             totalServerCount = base.totalServerCount,
             isAuto = base.isAuto,
@@ -179,6 +188,59 @@ class ServersViewModel(
             serverRepository.clearSubscription()
             messagesChannel.send(context.getString(R.string.servers_cleared))
         }
+    }
+
+    fun addFromText(text: String) {
+        when (val input = ImportAnalyzer.analyze(text)) {
+            is ImportInput.Subscription -> importSubscription(input.url)
+            is ImportInput.Links -> viewModelScope.launch {
+                val result = serverRepository.addManualLinks(input.values)
+                when (result) {
+                    is com.veyra.vpn.domain.repository.ManualImportResult.Success ->
+                        messagesChannel.send(context.getString(R.string.servers_add_counts, result.added, result.duplicates, result.invalid))
+                    is com.veyra.vpn.domain.repository.ManualImportResult.Failure -> messagesChannel.send(result.message)
+                }
+            }
+            is ImportInput.Rejected -> viewModelScope.launch { messagesChannel.send(input.reason) }
+        }
+    }
+
+    fun addHttpProxy(host: String, port: String, user: String, pass: String, tls: Boolean, name: String) {
+        val trimmedHost = host.trim()
+        val portNumber = port.trim().toIntOrNull()
+        if (trimmedHost.isBlank() || portNumber !in 1..65535) {
+            viewModelScope.launch { messagesChannel.send(context.getString(R.string.servers_http_invalid)) }
+            return
+        }
+        val authority = buildString {
+            if (user.isNotBlank()) {
+                append(java.net.URLEncoder.encode(user.trim(), "UTF-8"))
+                append(':')
+                append(java.net.URLEncoder.encode(pass.trim(), "UTF-8"))
+                append('@')
+            }
+            append(trimmedHost)
+            append(':')
+            append(portNumber)
+        }
+        val label = java.net.URLEncoder.encode(name.trim().ifBlank { "$trimmedHost:$portNumber" }, "UTF-8")
+        val link = "http://$authority${if (tls) "?tls=1" else ""}#$label"
+        viewModelScope.launch {
+            val result = serverRepository.addManualLinks(listOf(link))
+            when (result) {
+                is com.veyra.vpn.domain.repository.ManualImportResult.Success ->
+                    messagesChannel.send(context.getString(R.string.servers_add_counts, result.added, result.duplicates, result.invalid))
+                is com.veyra.vpn.domain.repository.ManualImportResult.Failure -> messagesChannel.send(result.message)
+            }
+        }
+    }
+
+    fun renameManual(serverId: String, name: String) {
+        viewModelScope.launch { serverRepository.renameManual(serverId, name) }
+    }
+
+    fun deleteManual(serverId: String) {
+        viewModelScope.launch { serverRepository.deleteManual(serverId) }
     }
 
     fun refreshSubscription() {
