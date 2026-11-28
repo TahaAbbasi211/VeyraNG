@@ -18,29 +18,12 @@
     <string name="cd_search">جستجو</string>
     <string name="cd_clear_search">پاک کردن جستجو</string>
     <string name="cd_refresh">به‌روزرسانی سرورها</string>
-    <string name="cd_show_code">نمایش کد فعال‌سازی</string>
-    <string name="cd_hide_code">پنهان کردن کد فعال‌سازی</string>
     <string name="cd_connect">اتصال به VPN</string>
     <string name="cd_disconnect">قطع اتصال VPN</string>
     <string name="cd_logo">نشان %1$s</string>
     <string name="preview_data">دادهٔ پیش‌نمایش</string>
 
     <!-- Activation -->
-    <string name="activation_eyebrow">انجمن خصوصی</string>
-    <string name="activation_title">به %1$s خوش آمدید</string>
-    <string name="activation_subtitle">شبکهٔ خصوصی شما، فقط یک لمس دورتر. برای شروع کد فعال‌سازی را وارد کنید.</string>
-    <string name="activation_field_label">کد فعال‌سازی</string>
-    <string name="activation_field_hint">XXXX-XXXX</string>
-    <string name="activation_action">فعال‌سازی</string>
-    <string name="activation_action_loading">در حال فعال‌سازی…</string>
-    <string name="activation_error_empty">کد فعال‌سازی را وارد کنید.</string>
-    <string name="activation_error_invalid">این کد معتبر نیست. دوباره بررسی کنید یا با مدیر انجمن تماس بگیرید.</string>
-    <string name="activation_demo_label">دسترسی پیش‌نمایش</string>
-    <string name="activation_demo_code">%1$s</string>
-    <string name="activation_demo_use">استفاده از این کد</string>
-    <string name="activation_demo_hint">برای بررسی این نسخه از کد پیش‌نمایش استفاده کنید. هیچ حسابی شارژ نمی‌شود.</string>
-    <string name="activation_contact">هنوز کد ندارید؟ با مدیر انجمن تماس بگیرید.</string>
-    <string name="activation_security">کد شما به این دستگاه متصل است و هرگز برای دیگر اعضا نمایش داده نمی‌شود.</string>
 
     <!-- Home -->
     <string name="home_eyebrow">شبکهٔ خصوصی شما</string>
@@ -109,14 +92,12 @@
     <string name="logs_clear_done">گزارش‌ها پاک شد</string>
     <string name="logs_privacy">حریم خصوصی در اولویت است. تاریخچهٔ مرور یا محتوای ترافیک ثبت نمی‌شود.</string>
     <string name="logs_detail">اطلاعات</string>
-    <string name="log_activated">فعال‌سازی کامل شد</string>
     <string name="log_connecting">اتصال به %1$s</string>
     <string name="log_connected">اتصال به %1$s برقرار شد</string>
     <string name="log_disconnected">اتصال قطع شد</string>
     <string name="log_server_selected">سرور به %1$s تغییر کرد</string>
     <string name="log_auto_selected">انتخاب خودکار %1$s</string>
     <string name="log_latency_tested">تست تأخیر انجام شد</string>
-    <string name="log_deactivated">حساب غیرفعال شد</string>
 
     <!-- Settings -->
     <string name="settings_title">تنظیمات</string>
@@ -188,16 +169,7 @@
     <string name="account_device">دستگاه</string>
     <string name="account_device_id">شناسهٔ دستگاه</string>
     <string name="account_code">کد فعال‌سازی</string>
-    <string name="account_activated">تاریخ فعال‌سازی</string>
-    <string name="account_copy_device">کپی شناسهٔ دستگاه</string>
-    <string name="account_deactivate">خروج و غیرفعال‌سازی</string>
-    <string name="account_deactivate_title">این دستگاه غیرفعال شود؟</string>
-    <string name="account_deactivate_message">فعال‌سازی از این دستگاه حذف می‌شود. در صورت وجود جایگاه، می‌توانید دوباره فعال کنید.</string>
-    <string name="account_deactivate_confirm">غیرفعال‌سازی</string>
-    <string name="account_deactivate_cancel">نگه داشتن حساب</string>
-    <string name="account_reactivate_note">فعال‌سازی به این دستگاه متصل می‌ماند. برای بازنشانی جایگاه با مدیر تماس بگیرید.</string>
     <string name="account_secure_note">بدون گزارش ترافیک، بدون تحلیل و بدون ردیابی.</string>
-    <string name="account_copied">شناسهٔ دستگاه کپی شد.</string>
 
     <!-- Split tunneling -->
     <string name="split_title">پروکسی هر برنامه</string>

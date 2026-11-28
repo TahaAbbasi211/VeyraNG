@@ -1,7 +1,5 @@
 package com.veyra.vpn.domain.repository
 
-import com.veyra.vpn.domain.model.AccountSession
-import com.veyra.vpn.domain.model.ActivationResult
 import com.veyra.vpn.domain.model.AppPreferences
 import com.veyra.vpn.domain.model.DnsMode
 import com.veyra.vpn.domain.model.LogEntry
@@ -11,12 +9,6 @@ import com.veyra.vpn.domain.model.Server
 import com.veyra.vpn.domain.model.ThemeMode
 import com.veyra.vpn.domain.model.VpnConnection
 import kotlinx.coroutines.flow.StateFlow
-
-interface AuthRepository {
-    val session: StateFlow<AccountSession?>
-    suspend fun activate(code: String): ActivationResult
-    fun deactivate()
-}
 
 interface ServerRepository {
     val servers: StateFlow<List<Server>>

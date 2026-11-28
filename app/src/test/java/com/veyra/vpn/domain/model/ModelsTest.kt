@@ -35,19 +35,6 @@ class ModelsTest {
     }
 
     @Test
-    fun accountSession_usesTrafficExpiry() {
-        val session = AccountSession(
-            codeMasked = "VEYR••••2026",
-            deviceId = "device",
-            activatedAtMillis = 0L,
-            plan = PlanType.COMMUNITY,
-            traffic = TrafficInfo(100L, 10L, 5_000L),
-        )
-        assertFalse(session.isExpired(4_999L))
-        assertTrue(session.isExpired(5_000L))
-    }
-
-    @Test
     fun bestServer_prefersHealthyLowestLatency() {
         val servers = listOf(
             server("slow", 180),

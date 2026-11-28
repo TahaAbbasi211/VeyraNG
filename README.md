@@ -6,8 +6,9 @@ Jetpack Compose + Material 3, a real Android `VpnService`, and a vendored Xray-c
 
 > **Status:** the engine path (subscription → parse → persist → TUN → Xray → connect /
 > disconnect), latency testing, per-app proxy, custom DNS, IPv6 routing, LAN bypass,
-> auto-connect and system Always-on support are real and wired to the service. The activation
-> screen is still a local preview (`VEYRA-2026`), not an owner backend. Connection behavior on
+> auto-connect and system Always-on support are real and wired to the service. The old
+> activation screen was removed — the app opens straight to Home (it can be re-added later
+> once a real owner backend exists). Connection behavior on
 > real networks must be verified with a real device and your own subscription — a green build
 > alone does not prove connectivity. No subscription URL, server credential or private key is
 > bundled in this repository.
@@ -65,8 +66,8 @@ Jetpack Compose + Material 3, a real Android `VpnService`, and a vendored Xray-c
 - **Start on boot** — removed (no receiver); use the system Always-on VPN instead, which
   covers boot restarts.
 - **QUIC transport**, unknown transports — rejected with an explicit message.
-- **Owner backend / remote accounts** — activation is a local preview code (`VEYRA-2026`);
-  traffic/quota numbers shown on Account are preview data, not real accounting.
+- **Owner backend / remote accounts** — the activation flow was removed; the traffic/quota
+  card on Home comes from the provider's `Subscription-Userinfo` response header.
 
 Supported transports per protocol: TCP, WebSocket, gRPC, HTTP/2, HTTPUpgrade, XHTTP, mKCP;
 TLS, Reality (requires `pbk`), Vision flow. Hysteria2 via Xray's `hysteria` outbound v2 with

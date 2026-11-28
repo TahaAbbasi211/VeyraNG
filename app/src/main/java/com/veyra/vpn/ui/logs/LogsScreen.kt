@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bolt
@@ -179,34 +178,29 @@ private fun LogEntryCard(entry: LogEntry) {
 private fun eventTitle(entry: LogEntry): String {
     val server = entry.serverName ?: stringResource(R.string.value_none)
     return when (entry.event) {
-        LogEvent.ACTIVATED -> stringResource(R.string.log_activated)
         LogEvent.CONNECTING -> stringResource(R.string.log_connecting, server)
         LogEvent.CONNECTED -> stringResource(R.string.log_connected, server)
         LogEvent.DISCONNECTED -> stringResource(R.string.log_disconnected)
         LogEvent.SERVER_SELECTED -> stringResource(R.string.log_server_selected, server)
         LogEvent.AUTO_SELECTED -> stringResource(R.string.log_auto_selected, server)
         LogEvent.LATENCY_TESTED -> stringResource(R.string.log_latency_tested)
-        LogEvent.DEACTIVATED -> stringResource(R.string.log_deactivated)
     }
 }
 
 private fun eventIcon(event: LogEvent) = when (event) {
-    LogEvent.ACTIVATED -> Icons.Rounded.CheckCircle
     LogEvent.CONNECTING -> Icons.Rounded.Bolt
     LogEvent.CONNECTED -> Icons.Rounded.Shield
     LogEvent.DISCONNECTED -> Icons.Rounded.PowerSettingsNew
     LogEvent.SERVER_SELECTED -> Icons.Rounded.SwapHoriz
     LogEvent.AUTO_SELECTED -> Icons.Rounded.AutoAwesome
     LogEvent.LATENCY_TESTED -> Icons.Rounded.Speed
-    LogEvent.DEACTIVATED -> Icons.AutoMirrored.Rounded.Logout
 }
 
 @Composable
 private fun eventColor(event: LogEvent): Color = when (event) {
-    LogEvent.ACTIVATED, LogEvent.CONNECTED -> VeyraTheme.colors.success
+    LogEvent.CONNECTED -> VeyraTheme.colors.success
     LogEvent.CONNECTING -> VeyraTheme.colors.warning
     LogEvent.DISCONNECTED -> VeyraTheme.colors.textMuted
     LogEvent.SERVER_SELECTED, LogEvent.AUTO_SELECTED -> MaterialTheme.colorScheme.primary
     LogEvent.LATENCY_TESTED -> MaterialTheme.colorScheme.secondary
-    LogEvent.DEACTIVATED -> VeyraTheme.colors.danger
 }

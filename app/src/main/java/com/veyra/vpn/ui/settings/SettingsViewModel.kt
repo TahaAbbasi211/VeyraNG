@@ -10,7 +10,6 @@ import com.veyra.vpn.R
 import com.veyra.vpn.domain.model.DnsMode
 import com.veyra.vpn.domain.model.ProxyScope
 import com.veyra.vpn.domain.model.ThemeMode
-import com.veyra.vpn.domain.repository.AuthRepository
 import com.veyra.vpn.domain.repository.PreferencesRepository
 import com.veyra.vpn.domain.repository.ServerRepository
 import com.veyra.vpn.domain.repository.SubscriptionImportResult
@@ -25,13 +24,11 @@ import kotlinx.coroutines.launch
 @SuppressLint("StaticFieldLeak") // Koin supplies the application context.
 class SettingsViewModel(
     private val preferencesRepository: PreferencesRepository,
-    authRepository: AuthRepository,
     private val serverRepository: ServerRepository,
     private val context: Context,
 ) : ViewModel() {
 
     val preferences = preferencesRepository.preferences
-    val session = authRepository.session
 
     val serverCount: StateFlow<Int> = serverRepository.servers
         .map { it.size }

@@ -105,7 +105,6 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
     val preferences by viewModel.preferences.collectAsStateWithLifecycle()
-    val session by viewModel.session.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     val serverCount by viewModel.serverCount.collectAsStateWithLifecycle()
     val hasSubscription by viewModel.hasSubscription.collectAsStateWithLifecycle()

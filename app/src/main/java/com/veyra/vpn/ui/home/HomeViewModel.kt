@@ -2,12 +2,10 @@ package com.veyra.vpn.ui.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.veyra.vpn.domain.model.AccountSession
 import com.veyra.vpn.domain.model.Server
 import com.veyra.vpn.domain.model.VpnConnection
 import com.veyra.vpn.domain.model.VpnErrorCategory
 import com.veyra.vpn.domain.model.VpnPhase
-import com.veyra.vpn.domain.repository.AuthRepository
 import com.veyra.vpn.domain.repository.ServerRepository
 import com.veyra.vpn.domain.repository.VpnController
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,7 +30,6 @@ data class HomeUiState(
 )
 
 class HomeViewModel(
-    authRepository: AuthRepository,
     private val serverRepository: ServerRepository,
     private val vpnController: VpnController,
 ) : ViewModel() {
@@ -43,22 +40,19 @@ class HomeViewModel(
         val connection: VpnConnection,
         val server: Server?,
         val isAuto: Boolean,
-        val session: AccountSession?,
         val history: List<Float>,
     )
 
     private val baseState = combine(
-        authRepository.session,
         serverRepository.selectedServer,
         serverRepository.isAuto,
         vpnController.connection,
         speedHistory,
-    ) { session, selectedServer, isAuto, connection, history ->
+    ) { selectedServer, isAuto, connection, history ->
         BaseState(
             connection = connection,
             server = connection.server ?: selectedServer,
             isAuto = isAuto,
-            session = session,
             history = history,
         )
     }
@@ -70,7 +64,7 @@ class HomeViewModel(
                 server = base.server,
                 isAuto = base.isAuto,
                 latencyMs = base.server?.latencyMs,
-                traffic = base.session?.traffic,
+                traffic = null, // real subscription data arrives with the info sync (next step)
                 downloadBytesPerSecond = base.connection.downloadBytesPerSecond,
                 uploadBytesPerSecond = base.connection.uploadBytesPerSecond,
                 speedHistory = history,

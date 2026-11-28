@@ -1,7 +1,6 @@
 package com.veyra.vpn.domain.model
 
 import java.util.Locale
-import java.util.UUID
 
 enum class ProxyProtocol { VLESS, VMESS, TROJAN, SHADOWSOCKS, HYSTERIA2, TUIC }
 
@@ -35,8 +34,9 @@ data class VpnConnection(
     val errorCategory: VpnErrorCategory = VpnErrorCategory.OTHER,
 )
 
-enum class PlanType { COMMUNITY }
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+/** Quota/expiry snapshot shown on Home and the details screen. */
 data class TrafficInfo(
     val totalBytes: Long,
     val usedBytes: Long,
@@ -49,25 +49,6 @@ data class TrafficInfo(
 
     fun isExpired(nowMillis: Long = System.currentTimeMillis()): Boolean = expiresAtMillis <= nowMillis
 }
-
-data class AccountSession(
-    val codeMasked: String,
-    val deviceId: String,
-    val activatedAtMillis: Long,
-    val plan: PlanType,
-    val traffic: TrafficInfo,
-) {
-    fun isExpired(nowMillis: Long = System.currentTimeMillis()): Boolean = traffic.isExpired(nowMillis)
-}
-
-enum class ActivationError { EMPTY_CODE, INVALID_CODE }
-
-sealed interface ActivationResult {
-    data object Success : ActivationResult
-    data class Failure(val reason: ActivationError) : ActivationResult
-}
-
-enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 enum class DnsMode { AUTOMATIC, CLOUDFLARE, GOOGLE, ADGUARD }
 
@@ -85,14 +66,12 @@ data class AppPreferences(
 )
 
 enum class LogEvent {
-    ACTIVATED,
     CONNECTING,
     CONNECTED,
     DISCONNECTED,
     SERVER_SELECTED,
     AUTO_SELECTED,
     LATENCY_TESTED,
-    DEACTIVATED,
 }
 
 data class LogEntry(
@@ -101,19 +80,6 @@ data class LogEntry(
     val event: LogEvent,
     val serverName: String? = null,
 )
-
-object ActivationCodeValidator {
-    const val PREVIEW_CODE = "VEYRA-2026"
-
-    fun normalize(raw: String): String = raw
-        .trim()
-        .uppercase(Locale.ROOT)
-        .filter { it.isLetterOrDigit() }
-
-    fun hasUsableFormat(raw: String): Boolean = normalize(raw).length in 8..20
-
-    fun isAcceptedPreviewCode(raw: String): Boolean = normalize(raw) == normalize(PREVIEW_CODE)
-}
 
 object ServerSelector {
     fun bestServer(servers: List<Server>): Server? {
@@ -125,8 +91,4 @@ object ServerSelector {
             ?: usable.firstOrNull { it.isHealthy }
             ?: usable.firstOrNull()
     }
-}
-
-object TemporaryDeviceIdentity {
-    val id: String = UUID.randomUUID().toString()
 }

@@ -18,29 +18,12 @@
     <string name="cd_search">Search</string>
     <string name="cd_clear_search">Clear search</string>
     <string name="cd_refresh">Refresh servers</string>
-    <string name="cd_show_code">Show activation code</string>
-    <string name="cd_hide_code">Hide activation code</string>
     <string name="cd_connect">Connect VPN</string>
     <string name="cd_disconnect">Disconnect VPN</string>
     <string name="cd_logo">%1$s logo</string>
     <string name="preview_data">Preview data</string>
 
     <!-- Activation -->
-    <string name="activation_eyebrow">PRIVATE COMMUNITY</string>
-    <string name="activation_title">Welcome to %1$s</string>
-    <string name="activation_subtitle">Your private network, one tap away. Enter your activation code to get started.</string>
-    <string name="activation_field_label">Activation code</string>
-    <string name="activation_field_hint">XXXX-XXXX</string>
-    <string name="activation_action">Activate</string>
-    <string name="activation_action_loading">Activating…</string>
-    <string name="activation_error_empty">Enter your activation code.</string>
-    <string name="activation_error_invalid">That code is not valid. Check it and try again, or contact your community admin.</string>
-    <string name="activation_demo_label">Preview access</string>
-    <string name="activation_demo_code">%1$s</string>
-    <string name="activation_demo_use">Use this code</string>
-    <string name="activation_demo_hint">Use the preview code to explore this build. No account is charged.</string>
-    <string name="activation_contact">No code yet? Contact your community admin.</string>
-    <string name="activation_security">Your code is bound to this device and is never shown to other members.</string>
 
     <!-- Home -->
     <string name="home_eyebrow">YOUR PRIVATE NETWORK</string>
@@ -109,14 +92,12 @@
     <string name="logs_clear_done">Logs cleared</string>
     <string name="logs_privacy">Private by design. We never record browsing history or traffic content.</string>
     <string name="logs_detail">Info</string>
-    <string name="log_activated">Activation completed</string>
     <string name="log_connecting">Connecting to %1$s</string>
     <string name="log_connected">Connected to %1$s</string>
     <string name="log_disconnected">Disconnected</string>
     <string name="log_server_selected">Server changed to %1$s</string>
     <string name="log_auto_selected">Auto selected %1$s</string>
     <string name="log_latency_tested">Latency test completed</string>
-    <string name="log_deactivated">Account deactivated</string>
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
@@ -188,16 +169,7 @@
     <string name="account_device">Device</string>
     <string name="account_device_id">Device ID</string>
     <string name="account_code">Activation code</string>
-    <string name="account_activated">Activated</string>
-    <string name="account_copy_device">Copy device ID</string>
-    <string name="account_deactivate">Log out and deactivate</string>
-    <string name="account_deactivate_title">Deactivate this device?</string>
-    <string name="account_deactivate_message">This removes the activation from this device. You can reactivate later if a device slot is available.</string>
-    <string name="account_deactivate_confirm">Deactivate</string>
-    <string name="account_deactivate_cancel">Keep account</string>
-    <string name="account_reactivate_note">Your activation stays tied to this device. Contact your admin if you need a slot reset.</string>
     <string name="account_secure_note">No traffic logs. No analytics. No tracking.</string>
-    <string name="account_copied">Device ID copied.</string>
 
     <!-- Split tunneling -->
     <string name="split_title">Per-app proxy</string>
