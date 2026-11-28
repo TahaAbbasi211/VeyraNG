@@ -225,6 +225,8 @@
     <string name="about_privacy_title">حریم خصوصی اول</string>
     <string name="about_privacy_body">بدون تبلیغ، بدون تحلیل و بدون ابزار ردیابی. گزارش‌های اتصال فقط در حافظهٔ این دستگاه می‌مانند.</string>
     <string name="about_licenses_title">مجوزهای متن‌باز</string>
+    <string name="about_license_xray">Xray-core</string>
+    <string name="about_license_xray_body">مجوز Mozilla Public 2.0 · XTLS و مشارکت‌کنندگان، همراه‌شده از طریق AndroidLibXrayLite (LGPL-3.0)</string>
     <string name="about_license_compose">Jetpack Compose</string>
     <string name="about_license_compose_body">مجوز Apache 2.0 · AndroidX</string>
     <string name="about_license_kotlin">Kotlin و Coroutines</string>
@@ -237,6 +239,7 @@
     <string name="about_license_vazirmatn_body">مجوز SIL Open Font 1.1 · Saber Rastikerdar</string>
     <string name="about_singbox_title">اطلاعیهٔ موتور پروکسی</string>
     <string name="about_singbox_body">موتور پروکسی برنامه Xray-core است که از طریق AndroidLibXrayLite نسخهٔ 26.11.26 و تحت مجوز GNU LGPL-3.0 همراه برنامه ارائه می‌شود. کتابخانه به‌صورت آفلاین در app/libs قرار دارد و در زمان اجرا دانلود نمی‌شود. Xray-core متعلق به XTLS و مشارکت‌کنندگان آن است.</string>
+    <string name="about_engine_version">نسخهٔ ساخته‌شدهٔ هسته: %1$s</string>
     <string name="about_copyright">© ۲۰۲۶ ویرا. ساخته‌شده برای یک انجمن خصوصی.</string>
     <string name="about_footer">با دقت ساخته شده. بدون ردیاب.</string>
 

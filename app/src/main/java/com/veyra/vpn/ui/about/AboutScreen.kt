@@ -22,6 +22,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -31,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.veyra.vpn.BuildConfig
 import com.veyra.vpn.R
+import com.veyra.vpn.data.vpn.XrayEngine
 import com.veyra.vpn.ui.components.InfoBanner
 import com.veyra.vpn.ui.components.SettingsDivider
 import com.veyra.vpn.ui.components.SettingsGroup
@@ -45,6 +47,8 @@ import com.veyra.vpn.ui.theme.VeyraTheme
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
     val colors = VeyraTheme.colors
+    // Live version string from the bundled core ("Lib v40, Xray-core vX.Y.Z"); no hard-coding.
+    val engineVersion = remember { XrayEngine.version() }
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
@@ -134,6 +138,11 @@ fun AboutScreen(onBack: () -> Unit) {
                 )
                 SettingsGroup {
                     LicenseRow(
+                        title = stringResource(R.string.about_license_xray),
+                        body = stringResource(R.string.about_license_xray_body),
+                    )
+                    SettingsDivider()
+                    LicenseRow(
                         title = stringResource(R.string.about_license_compose),
                         body = stringResource(R.string.about_license_compose_body),
                     )
@@ -166,6 +175,17 @@ fun AboutScreen(onBack: () -> Unit) {
                 InfoBanner(
                     text = stringResource(R.string.about_singbox_body),
                     tone = colors.warning,
+                )
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = stringResource(
+                        R.string.about_engine_version,
+                        engineVersion ?: stringResource(R.string.value_none),
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.textMuted,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(30.dp))
                 Text(

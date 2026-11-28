@@ -225,6 +225,8 @@
     <string name="about_privacy_title">Privacy first</string>
     <string name="about_privacy_body">No ads, no analytics and no tracking SDKs. Connection logs stay in memory on this device.</string>
     <string name="about_licenses_title">Open-source licenses</string>
+    <string name="about_license_xray">Xray-core</string>
+    <string name="about_license_xray_body">Mozilla Public License 2.0 · XTLS and contributors, bundled through AndroidLibXrayLite (LGPL-3.0)</string>
     <string name="about_license_compose">Jetpack Compose</string>
     <string name="about_license_compose_body">Apache License 2.0 · AndroidX</string>
     <string name="about_license_kotlin">Kotlin and Coroutines</string>
@@ -237,6 +239,7 @@
     <string name="about_license_vazirmatn_body">SIL Open Font License 1.1 · Saber Rastikerdar</string>
     <string name="about_singbox_title">Proxy engine notice</string>
     <string name="about_singbox_body">The proxy engine is Xray-core, bundled through AndroidLibXrayLite v26.11.26 under the GNU LGPL-3.0. The library is vendored offline in app/libs and is not downloaded at runtime. Xray-core is copyright XTLS and contributors.</string>
+    <string name="about_engine_version">Engine build: %1$s</string>
     <string name="about_copyright">© 2026 Veyra. Built for a private community.</string>
     <string name="about_footer">Made with care. No trackers, ever.</string>
 
