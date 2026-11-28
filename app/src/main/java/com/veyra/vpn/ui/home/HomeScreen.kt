@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -366,7 +367,7 @@ fun HomeScreen(
                         style = MaterialTheme.typography.labelMedium,
                         color = colors.textSecondary,
                     )
-                    if (traffic != null) {
+                    if (traffic != null && traffic.hasQuota) {
                         Text(
                             text = stringResource(
                                 R.string.percent_value,
@@ -378,64 +379,97 @@ fun HomeScreen(
                     }
                 }
                 Spacer(Modifier.height(5.dp))
-                if (traffic != null) {
+                if (traffic == null) {
                     Text(
-                        text = dataSizeText(traffic.remainingBytes),
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = colors.textPrimary,
+                        text = stringResource(R.string.home_traffic_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.textSecondary,
                     )
-                    Spacer(Modifier.height(13.dp))
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(7.dp)
-                            .background(colors.cardElevated, CircleShape),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(traffic.usedFraction.coerceIn(0.02f, 1f))
-                                .height(7.dp)
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(
-                                            MaterialTheme.colorScheme.primary,
-                                            MaterialTheme.colorScheme.secondary,
-                                        ),
-                                    ),
-                                    CircleShape,
-                                ),
-                        )
-                    }
-                    Spacer(Modifier.height(11.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
+                    Spacer(Modifier.height(10.dp))
+                    TextButton(onClick = onOpenServers) {
                         Text(
-                            text = stringResource(
-                                R.string.home_traffic_of,
-                                dataSizeText(traffic.usedBytes),
-                                dataSizeText(traffic.totalBytes),
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textSecondary,
-                        )
-                        Text(
-                            text = stringResource(
-                                R.string.home_expires_on,
-                                formatDate(traffic.expiresAtMillis),
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textMuted,
+                            text = stringResource(R.string.home_traffic_empty_cta),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
                         )
                     }
                 } else {
-                    Text(
-                        text = stringResource(R.string.value_none),
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = colors.textPrimary,
-                    )
+                    if (!traffic.title.isNullOrBlank()) {
+                        Text(
+                            text = traffic.title,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        )
+                        Spacer(Modifier.height(6.dp))
+                    }
+                    if (traffic.hasQuota) {
+                        Text(
+                            text = dataSizeText(traffic.remainingBytes),
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = colors.textPrimary,
+                        )
+                        Spacer(Modifier.height(13.dp))
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(7.dp)
+                                .background(colors.cardElevated, CircleShape),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(traffic.usedFraction.coerceIn(0.02f, 1f))
+                                    .height(7.dp)
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            listOf(
+                                                MaterialTheme.colorScheme.primary,
+                                                MaterialTheme.colorScheme.secondary,
+                                            ),
+                                        ),
+                                        CircleShape,
+                                    ),
+                            )
+                        }
+                        Spacer(Modifier.height(11.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    R.string.home_traffic_of,
+                                    dataSizeText(traffic.usedBytes),
+                                    dataSizeText(traffic.totalBytes),
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.textSecondary,
+                            )
+                            Text(
+                                text = traffic.expiresAtMillis?.let {
+                                    stringResource(R.string.home_expires_on, formatDate(it))
+                                } ?: stringResource(R.string.home_expires_unknown),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.textMuted,
+                            )
+                        }
+                    } else {
+                        Text(
+                            text = stringResource(R.string.home_traffic_no_quota),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.textPrimary,
+                        )
+                        traffic.expiresAtMillis?.let {
+                            Text(
+                                text = stringResource(R.string.home_expires_on, formatDate(it)),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.textMuted,
+                                modifier = Modifier.padding(top = 6.dp),
+                            )
+                        }
+                    }
                 }
             }
             Spacer(Modifier.height(26.dp))

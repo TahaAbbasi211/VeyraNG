@@ -36,23 +36,34 @@ data class VpnConnection(
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
-/** Quota/expiry snapshot shown on Home and the details screen. */
-data class TrafficInfo(
-    val totalBytes: Long,
-    val usedBytes: Long,
-    val expiresAtMillis: Long,
+enum class DnsMode { AUTOMATIC, CLOUDFLARE, GOOGLE, ADGUARD }
+
+enum class ProxyScope { ALL, ONLY_SELECTED, BYPASS_SELECTED }
+
+/**
+ * Real quota/expiry data parsed from the provider's `Subscription-Userinfo` response header
+ * (upload/download/total in bytes, expire as epoch seconds), plus the optional
+ * `Profile-Title` and `profile-update-interval` headers. No values are ever invented:
+ * when a field or the whole header is missing, it simply stays null/0.
+ */
+data class SubscriptionInfo(
+    val title: String? = null,
+    val uploadBytes: Long = 0L,
+    val downloadBytes: Long = 0L,
+    val totalBytes: Long = 0L,
+    val expiresAtMillis: Long? = null,
+    val updateIntervalHours: Int? = null,
 ) {
-    val remainingBytes: Long get() = (totalBytes - usedBytes).coerceAtLeast(0L)
+    val usedBytes: Long get() = (uploadBytes + downloadBytes).coerceAtLeast(0L)
+    val hasQuota: Boolean get() = totalBytes > 0L
+    val remainingBytes: Long get() = if (hasQuota) (totalBytes - usedBytes).coerceAtLeast(0L) else 0L
     val usedFraction: Float
         get() = if (totalBytes <= 0L) 0f else (usedBytes.toDouble() / totalBytes).toFloat().coerceIn(0f, 1f)
     val remainingFraction: Float get() = 1f - usedFraction
 
-    fun isExpired(nowMillis: Long = System.currentTimeMillis()): Boolean = expiresAtMillis <= nowMillis
+    fun isExpired(nowMillis: Long = System.currentTimeMillis()): Boolean =
+        expiresAtMillis?.let { it <= nowMillis } ?: false
 }
-
-enum class DnsMode { AUTOMATIC, CLOUDFLARE, GOOGLE, ADGUARD }
-
-enum class ProxyScope { ALL, ONLY_SELECTED, BYPASS_SELECTED }
 
 data class AppPreferences(
     val theme: ThemeMode = ThemeMode.DARK,

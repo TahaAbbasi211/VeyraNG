@@ -6,6 +6,7 @@ import com.veyra.vpn.domain.model.LogEntry
 import com.veyra.vpn.domain.model.LogEvent
 import com.veyra.vpn.domain.model.ProxyScope
 import com.veyra.vpn.domain.model.Server
+import com.veyra.vpn.domain.model.SubscriptionInfo
 import com.veyra.vpn.domain.model.ThemeMode
 import com.veyra.vpn.domain.model.VpnConnection
 import kotlinx.coroutines.flow.StateFlow
@@ -16,6 +17,7 @@ interface ServerRepository {
     val isAuto: StateFlow<Boolean>
     val isTesting: StateFlow<Boolean>
     val subscriptionUrl: StateFlow<String?>
+    val subscriptionInfo: StateFlow<SubscriptionInfo?>
     val isImporting: StateFlow<Boolean>
     val importError: StateFlow<String?>
     val isLoaded: StateFlow<Boolean>
@@ -23,7 +25,7 @@ interface ServerRepository {
     fun selectServer(serverId: String)
     fun selectAuto()
     suspend fun testAll(): Boolean
-    suspend fun importSubscription(url: String): SubscriptionImportResult
+    suspend fun importSubscription(url: String, preserveSelection: Boolean = false): SubscriptionImportResult
     suspend fun refreshSubscription(): SubscriptionImportResult
     suspend fun clearSubscription()
 }

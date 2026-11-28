@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.veyra.vpn.domain.model.ProxyProtocol
 import com.veyra.vpn.domain.model.Server
+import com.veyra.vpn.domain.model.SubscriptionInfo
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -80,6 +81,40 @@ class SubscriptionStore(context: Context) {
         prefs.edit().remove(KEY_SERVERS).apply()
     }
 
+    fun loadSubscriptionInfo(): SubscriptionInfo? = prefs.getString(KEY_USERINFO, null)?.let { raw ->
+        runCatching {
+            val obj = JSONObject(raw)
+            SubscriptionInfo(
+                title = obj.optString("title").takeIf { it.isNotBlank() },
+                uploadBytes = obj.optLong("upload", 0L),
+                downloadBytes = obj.optLong("download", 0L),
+                totalBytes = obj.optLong("total", 0L),
+                expiresAtMillis = obj.optLong("expire", 0L).takeIf { it > 0L },
+                updateIntervalHours = obj.optInt("interval", 0).takeIf { it > 0 },
+            )
+        }.getOrNull()
+    }
+
+    fun saveSubscriptionInfo(info: SubscriptionInfo?) {
+        prefs.edit().apply {
+            if (info == null) {
+                remove(KEY_USERINFO)
+            } else {
+                putString(
+                    KEY_USERINFO,
+                    JSONObject()
+                        .putOpt("title", info.title)
+                        .putOpt("upload", info.uploadBytes)
+                        .putOpt("download", info.downloadBytes)
+                        .putOpt("total", info.totalBytes)
+                        .putOpt("expire", info.expiresAtMillis ?: 0L)
+                        .putOpt("interval", info.updateIntervalHours ?: 0)
+                        .toString(),
+                )
+            }
+        }.apply()
+    }
+
     fun loadUrl(): String? = prefs.getString(KEY_URL, null)?.takeIf { it.isNotBlank() }
 
     fun saveUrl(url: String?) {
@@ -123,5 +158,6 @@ class SubscriptionStore(context: Context) {
         const val KEY_URL = "subscription_url"
         const val KEY_SELECTED = "selected_server_id"
         const val KEY_AUTO = "selection_auto"
+        const val KEY_USERINFO = "subscription_userinfo"
     }
 }

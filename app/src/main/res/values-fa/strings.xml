@@ -50,6 +50,10 @@
     <string name="home_traffic_left">ترافیک باقی‌مانده</string>
     <string name="home_traffic_of">%1$s از %2$s</string>
     <string name="home_expires_on">انقضا %1$s</string>
+    <string name="home_traffic_empty">هنوز دادهٔ اشتراکی نیست. اشتراک ارائه‌دهنده را وارد کنید تا ترافیک و انقضای واقعی دیده شود.</string>
+    <string name="home_traffic_empty_cta">افزودن اشتراک</string>
+    <string name="home_traffic_no_quota">این اشتراک هدر سهمیه ندارد؛ فقط انقضای زیر از ارائه‌دهنده می‌آید.</string>
+    <string name="home_expires_unknown">بدون تاریخ انقضا</string>
     <string name="home_auto_badge">خودکار</string>
     <string name="home_speed_chart_description">روند سرعت دانلود زنده</string>
 
@@ -169,6 +173,21 @@
     <string name="account_device">دستگاه</string>
     <string name="account_device_id">شناسهٔ دستگاه</string>
     <string name="account_code">کد فعال‌سازی</string>
+    <string name="account_title_label">عنوان اشتراک</string>
+    <string name="account_uploaded">ارسال شده</string>
+    <string name="account_downloaded">دریافت شده</string>
+    <string name="account_total">سهمیهٔ کل</string>
+    <string name="account_used">مصرف‌شده</string>
+    <string name="account_interval">فاصلهٔ به‌روزرسانی (ساعت)</string>
+    <string name="account_refresh">به‌روزرسانی اشتراک</string>
+    <string name="account_clear">حذف اشتراک و سرورها</string>
+    <string name="account_clear_sub">نشانی اشتراک، سرورهای واردشده و دادهٔ مصرف حذف می‌شود</string>
+    <string name="account_clear_title">اشتراک حذف شود؟</string>
+    <string name="account_clear_message">نشانی اشتراک، همهٔ سرورهای واردشده و تصویر مصرف از این دستگاه پاک می‌شود.</string>
+    <string name="account_clear_confirm">حذف</string>
+    <string name="account_clear_cancel">نگه‌داشتن</string>
+    <string name="account_no_info_title">هنوز دادهٔ مصرفی نیست</string>
+    <string name="account_no_info_body">ارائه‌دهنده هدر Subscription-Userinfo نفرستاده است. اشتراک را دوباره به‌روزرسانی کنید.</string>
     <string name="account_secure_note">بدون گزارش ترافیک، بدون تحلیل و بدون ردیابی.</string>
 
     <!-- Split tunneling -->

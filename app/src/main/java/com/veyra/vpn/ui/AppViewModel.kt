@@ -22,6 +22,10 @@ class AppViewModel(
     val preferences = preferencesRepository.preferences
 
     init {
+        // Auto-refresh the subscription on start (selection is preserved on refresh).
+        if (serverRepository.subscriptionUrl.value != null) {
+            viewModelScope.launch { serverRepository.refreshSubscription() }
+        }
         // Auto-connect once per launch when everything is already in place (never prompts).
         viewModelScope.launch {
             delay(AUTO_CONNECT_DELAY_MS)

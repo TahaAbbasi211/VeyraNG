@@ -1,5 +1,6 @@
 package com.veyra.vpn.data.subscription
 
+import com.veyra.vpn.domain.model.SubscriptionInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -10,9 +11,58 @@ import java.net.URL
 import java.net.UnknownHostException
 import javax.net.ssl.SSLException
 
+/** Response body plus the provider-provided quota headers, when present. */
+data class FetchResult(
+    val body: String,
+    val userinfoHeader: String?,
+    val profileTitle: String?,
+    val updateIntervalHeader: String?,
+)
+
+/** Pure parser for the provider quota headers; returns null when nothing usable is present. */
+object SubscriptionUserInfo {
+    fun parse(userinfoHeader: String?, profileTitle: String?, updateIntervalHeader: String?): SubscriptionInfo? {
+        val info = SubscriptionInfo(
+            title = profileTitle?.takeIf { it.isNotBlank() },
+            updateIntervalHours = updateIntervalHeader?.trim()?.toDoubleOrNull()?.toInt()?.takeIf { it > 0 },
+        )
+        if (userinfoHeader.isNullOrBlank()) {
+            return if (info.title != null || info.updateIntervalHours != null) info else null
+        }
+        var upload = 0L
+        var download = 0L
+        var total = 0L
+        var expires: Long? = null
+        userinfoHeader.split(';').forEach { part ->
+            val pieces = part.trim().split('=', limit = 2)
+            if (pieces.size != 2) return@forEach
+            val value = pieces[1].trim().toLongOrNull() ?: return@forEach
+            when (pieces[0].trim().lowercase()) {
+                "upload" -> upload = value
+                "download" -> download = value
+                "total" -> total = value
+                "expire" -> expires = value.takeIf { it > 0 }?.times(1_000L)
+            }
+        }
+        val parsed = info.copy(
+            uploadBytes = upload,
+            downloadBytes = download,
+            totalBytes = total,
+            expiresAtMillis = expires,
+        )
+        return if (parsed.hasQuota || parsed.expiresAtMillis != null ||
+            parsed.title != null || parsed.updateIntervalHours != null
+        ) {
+            parsed
+        } else {
+            null
+        }
+    }
+}
+
 class SubscriptionFetcher {
 
-    suspend fun fetch(rawUrl: String): String = withContext(Dispatchers.IO) {
+    suspend fun fetch(rawUrl: String): FetchResult = withContext(Dispatchers.IO) {
         val url = validate(rawUrl)
         var current = url
         repeat(5) {
@@ -50,7 +100,12 @@ class SubscriptionFetcher {
                     output.toByteArray()
                 }
                 if (bytes.isEmpty()) throw IOException("The subscription response was empty.")
-                return@withContext String(bytes, Charsets.UTF_8)
+                return@withContext FetchResult(
+                    body = String(bytes, Charsets.UTF_8),
+                    userinfoHeader = connection.getHeaderField("Subscription-Userinfo"),
+                    profileTitle = connection.getHeaderField("Profile-Title")?.trim()?.removeSurrounding("\""),
+                    updateIntervalHeader = connection.getHeaderField("profile-update-interval"),
+                )
             } catch (error: Exception) {
                 throw friendly(error)
             } finally {

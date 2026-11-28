@@ -50,6 +50,10 @@
     <string name="home_traffic_left">Traffic left</string>
     <string name="home_traffic_of">%1$s of %2$s</string>
     <string name="home_expires_on">Expires %1$s</string>
+    <string name="home_traffic_empty">No subscription data yet. Import the provider subscription to see real traffic and expiry.</string>
+    <string name="home_traffic_empty_cta">Add a subscription</string>
+    <string name="home_traffic_no_quota">This subscription has no quota header; only the expiry below comes from the provider.</string>
+    <string name="home_expires_unknown">No expiry provided</string>
     <string name="home_auto_badge">AUTO</string>
     <string name="home_speed_chart_description">Live download speed trend</string>
 
@@ -169,6 +173,21 @@
     <string name="account_device">Device</string>
     <string name="account_device_id">Device ID</string>
     <string name="account_code">Activation code</string>
+    <string name="account_title_label">Subscription title</string>
+    <string name="account_uploaded">Uploaded</string>
+    <string name="account_downloaded">Downloaded</string>
+    <string name="account_total">Total quota</string>
+    <string name="account_used">Used</string>
+    <string name="account_interval">Update interval (h)</string>
+    <string name="account_refresh">Refresh subscription</string>
+    <string name="account_clear">Remove subscription and servers</string>
+    <string name="account_clear_sub">Deletes the subscription URL, imported servers and usage data</string>
+    <string name="account_clear_title">Remove subscription?</string>
+    <string name="account_clear_message">The subscription URL, all imported servers and the usage snapshot are deleted from this device.</string>
+    <string name="account_clear_confirm">Remove</string>
+    <string name="account_clear_cancel">Keep</string>
+    <string name="account_no_info_title">No usage data yet</string>
+    <string name="account_no_info_body">The provider did not send a Subscription-Userinfo header. Refresh the subscription to try again.</string>
     <string name="account_secure_note">No traffic logs. No analytics. No tracking.</string>
 
     <!-- Split tunneling -->

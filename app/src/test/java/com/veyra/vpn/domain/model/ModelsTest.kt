@@ -19,19 +19,29 @@ class ModelsTest {
     )
 
     @Test
-    fun traffic_remainingNeverGoesNegative() {
-        val traffic = TrafficInfo(totalBytes = 100L, usedBytes = 150L, expiresAtMillis = 10L)
-        assertEquals(0L, traffic.remainingBytes)
-        assertEquals(1f, traffic.usedFraction)
-        assertEquals(0f, traffic.remainingFraction)
+    fun subscriptionInfo_usedIsUploadPlusDownload() {
+        val info = SubscriptionInfo(uploadBytes = 10L, downloadBytes = 140L, totalBytes = 100L)
+        assertEquals(150L, info.usedBytes)
+        assertEquals(0L, info.remainingBytes)
+        assertEquals(1f, info.usedFraction)
+        assertEquals(0f, info.remainingFraction)
     }
 
     @Test
-    fun traffic_expiryUsesInclusiveBoundary() {
-        val traffic = TrafficInfo(totalBytes = 100L, usedBytes = 20L, expiresAtMillis = 1_000L)
-        assertFalse(traffic.isExpired(999L))
-        assertTrue(traffic.isExpired(1_000L))
-        assertTrue(traffic.isExpired(1_001L))
+    fun subscriptionInfo_expiryUsesInclusiveBoundary() {
+        val info = SubscriptionInfo(expiresAtMillis = 1_000L)
+        assertFalse(info.isExpired(999L))
+        assertTrue(info.isExpired(1_000L))
+        assertTrue(info.isExpired(1_001L))
+    }
+
+    @Test
+    fun subscriptionInfo_withoutQuotaStaysZero() {
+        val info = SubscriptionInfo(uploadBytes = 5L, downloadBytes = 5L)
+        assertFalse(info.hasQuota)
+        assertEquals(0L, info.remainingBytes)
+        assertEquals(0f, info.usedFraction)
+        assertFalse(info.isExpired())
     }
 
     @Test

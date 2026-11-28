@@ -3,6 +3,7 @@ package com.veyra.vpn.ui.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.veyra.vpn.domain.model.Server
+import com.veyra.vpn.domain.model.SubscriptionInfo
 import com.veyra.vpn.domain.model.VpnConnection
 import com.veyra.vpn.domain.model.VpnErrorCategory
 import com.veyra.vpn.domain.model.VpnPhase
@@ -21,7 +22,7 @@ data class HomeUiState(
     val server: Server? = null,
     val isAuto: Boolean = true,
     val latencyMs: Int? = null,
-    val traffic: com.veyra.vpn.domain.model.TrafficInfo? = null,
+    val traffic: SubscriptionInfo? = null,
     val downloadBytesPerSecond: Long = 0L,
     val uploadBytesPerSecond: Long = 0L,
     val speedHistory: List<Float> = List(28) { 0f },
@@ -40,6 +41,7 @@ class HomeViewModel(
         val connection: VpnConnection,
         val server: Server?,
         val isAuto: Boolean,
+        val info: SubscriptionInfo?,
         val history: List<Float>,
     )
 
@@ -47,12 +49,14 @@ class HomeViewModel(
         serverRepository.selectedServer,
         serverRepository.isAuto,
         vpnController.connection,
+        serverRepository.subscriptionInfo,
         speedHistory,
-    ) { selectedServer, isAuto, connection, history ->
+    ) { selectedServer, isAuto, connection, info, history ->
         BaseState(
             connection = connection,
             server = connection.server ?: selectedServer,
             isAuto = isAuto,
+            info = info,
             history = history,
         )
     }
@@ -64,7 +68,7 @@ class HomeViewModel(
                 server = base.server,
                 isAuto = base.isAuto,
                 latencyMs = base.server?.latencyMs,
-                traffic = null, // real subscription data arrives with the info sync (next step)
+                traffic = base.info,
                 downloadBytesPerSecond = base.connection.downloadBytesPerSecond,
                 uploadBytesPerSecond = base.connection.uploadBytesPerSecond,
                 speedHistory = history,
@@ -116,6 +120,10 @@ class HomeViewModel(
     }
 
     fun reportError(message: String) { vpnController.reportError(message) }
+
+    fun refreshSubscription() {
+        viewModelScope.launch { serverRepository.refreshSubscription() }
+    }
 
     fun clearError() { vpnController.clearError() }
 }

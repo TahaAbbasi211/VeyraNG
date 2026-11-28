@@ -5,9 +5,12 @@ import com.veyra.vpn.data.subscription.ProxyLinkParser
 import com.veyra.vpn.data.subscription.ServerLatencyTester
 import com.veyra.vpn.data.subscription.SubscriptionDecoder
 import com.veyra.vpn.data.subscription.SubscriptionFetcher
+import com.veyra.vpn.data.subscription.FetchResult
 import com.veyra.vpn.data.subscription.SubscriptionStore
+import com.veyra.vpn.data.subscription.SubscriptionUserInfo
 import com.veyra.vpn.domain.model.LogEvent
 import com.veyra.vpn.domain.model.Server
+import com.veyra.vpn.domain.model.SubscriptionInfo
 import com.veyra.vpn.domain.model.ServerSelector
 import com.veyra.vpn.domain.repository.LogRepository
 import com.veyra.vpn.domain.repository.ServerRepository
@@ -49,6 +52,9 @@ class ServerRepositoryImpl(
 
     private val _subscriptionUrl = MutableStateFlow(store.loadUrl())
     override val subscriptionUrl: StateFlow<String?> = _subscriptionUrl.asStateFlow()
+
+    private val _subscriptionInfo = MutableStateFlow(store.loadSubscriptionInfo())
+    override val subscriptionInfo: StateFlow<SubscriptionInfo?> = _subscriptionInfo.asStateFlow()
 
     private val _isImporting = MutableStateFlow(false)
     override val isImporting: StateFlow<Boolean> = _isImporting.asStateFlow()
@@ -126,13 +132,16 @@ class ServerRepositoryImpl(
         }
     }
 
-    override suspend fun importSubscription(url: String): SubscriptionImportResult {
+    override suspend fun importSubscription(url: String, preserveSelection: Boolean): SubscriptionImportResult {
         if (_isImporting.value) return SubscriptionImportResult.Failure("A subscription import is already running.")
         _isImporting.value = true
         _importError.value = null
         return try {
-            val body = fetcher.fetch(url)
-            val links = SubscriptionDecoder.links(body).distinct()
+            val fetched: FetchResult = fetcher.fetch(url)
+            val info = SubscriptionUserInfo.parse(fetched.userinfoHeader, fetched.profileTitle, fetched.updateIntervalHeader)
+            store.saveSubscriptionInfo(info)
+            _subscriptionInfo.value = info
+            val links = SubscriptionDecoder.links(fetched.body).distinct()
             if (links.isEmpty()) {
                 throw IllegalArgumentException(
                     "No supported share links were found. Use a V2Ray/Xray subscription with VLESS, VMess, Trojan, Shadowsocks or Hysteria2 links.",
@@ -177,6 +186,7 @@ class ServerRepositoryImpl(
         store.clear()
         _servers.value = emptyList()
         _subscriptionUrl.value = null
+        _subscriptionInfo.value = null
         _selectedId.value = null
         _isAuto.value = true
         _importError.value = null
