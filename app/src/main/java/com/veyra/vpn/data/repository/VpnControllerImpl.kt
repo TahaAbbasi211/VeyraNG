@@ -74,4 +74,8 @@ class VpnControllerImpl(
     override fun reportError(message: String) {
         VpnRuntime.error(message, VpnRuntime.connection.value.server)
     }
+
+    override fun clearError() {
+        VpnRuntime.clearError()
+    }
 }

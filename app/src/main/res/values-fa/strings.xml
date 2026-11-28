@@ -278,6 +278,7 @@
     <string name="error_cat_other">اتصال برقرار نشد.</string>
     <string name="home_error_copy">کپی خطا</string>
     <string name="home_error_details">جزئیات</string>
+    <string name="home_error_dismiss">بستن خطا</string>
 
     <!-- Subscription and VPN -->
     <string name="home_vpn_permission_denied">دسترسی VPN رد شد. ویرا بدون این دسترسی نمی‌تواند متصل شود.</string>

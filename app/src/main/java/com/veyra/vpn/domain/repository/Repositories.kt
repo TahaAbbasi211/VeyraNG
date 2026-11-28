@@ -50,6 +50,8 @@ interface VpnController {
     fun connect(server: Server)
     fun disconnect()
     fun reportError(message: String)
+    /** User dismissed the error card; only affects the Error state. */
+    fun clearError()
 }
 
 interface LogRepository {

@@ -41,6 +41,29 @@ object VpnRuntime {
 
     fun disconnected() { _connection.value = VpnConnection() }
 
+    /**
+     * Called from VeyraVpnService.onDestroy. Everything resets to Disconnected EXCEPT an
+     * Error: fail() stops the service right after reporting the failure, so resetting here
+     * would wipe the message ~1 s after it appeared (the "flashing error" bug). A failure
+     * must survive service death until the user dismisses it.
+     */
+    fun onServiceDestroyed() {
+        if (_connection.value.phase != VpnPhase.ERROR) {
+            _connection.value = VpnConnection()
+        }
+    }
+
+    /** User dismissed the error card: back to a clean Disconnected state. */
+    fun clearError() {
+        _connection.update { current ->
+            if (current.phase == VpnPhase.ERROR) {
+                VpnConnection(server = current.server)
+            } else {
+                current
+            }
+        }
+    }
+
     fun error(message: String, server: Server? = _connection.value.server) {
         _connection.value = VpnConnection(
             phase = VpnPhase.ERROR,

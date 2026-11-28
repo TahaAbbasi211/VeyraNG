@@ -18,6 +18,7 @@ import com.veyra.vpn.MainActivity
 import com.veyra.vpn.R
 import com.veyra.vpn.data.subscription.ProxyLinkParser
 import com.veyra.vpn.data.subscription.XrayConfigBuilder
+import com.veyra.vpn.data.vpn.ErrorFileLog
 import com.veyra.vpn.data.vpn.NetworkMonitor
 import com.veyra.vpn.data.vpn.VpnRuntime
 import com.veyra.vpn.data.vpn.XrayEngine
@@ -162,8 +163,9 @@ class VeyraVpnService : VpnService() {
         }
         closeTun()
         running = false
-        // Whatever the phase was (Connecting included), the tunnel is gone now.
-        VpnRuntime.disconnected()
+        // Keep an Error on screen (the service that produced it dies right after); reset
+        // everything else to Disconnected.
+        VpnRuntime.onServiceDestroyed()
         scope.cancel()
         super.onDestroy()
     }
@@ -218,6 +220,8 @@ class VeyraVpnService : VpnService() {
                 runCatching { fd?.close() }
                 throw error
             }
+            ErrorFileLog.logcat("connect failed: ${friendly(error)}", error)
+            ErrorFileLog.append(this, "connect failed: ${friendly(error)}\n${android.util.Log.getStackTraceString(error)}")
             runCatching { controller?.takeIf { it.isRunning }?.stopLoop() }
             runCatching { fd?.takeIf { it !== tunInterface }?.close() }
             if (isCurrent(token)) fail(friendly(error), token)
@@ -405,6 +409,8 @@ class VeyraVpnService : VpnService() {
     }
 
     private fun fail(message: String, token: Int = generation) {
+        ErrorFileLog.logcat("vpn fail: $message")
+        ErrorFileLog.append(this, "vpn fail: $message")
         synchronized(stateLock) {
             if (token != generation) return
             running = false

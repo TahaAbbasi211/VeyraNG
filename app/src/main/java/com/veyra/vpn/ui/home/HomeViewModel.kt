@@ -122,4 +122,6 @@ class HomeViewModel(
     }
 
     fun reportError(message: String) { vpnController.reportError(message) }
+
+    fun clearError() { vpnController.clearError() }
 }

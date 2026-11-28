@@ -278,6 +278,7 @@
     <string name="error_cat_other">The connection could not be established.</string>
     <string name="home_error_copy">Copy error</string>
     <string name="home_error_details">Details</string>
+    <string name="home_error_dismiss">Dismiss error</string>
 
     <!-- Subscription and VPN -->
     <string name="home_vpn_permission_denied">VPN permission was denied. Veyra cannot connect without it.</string>

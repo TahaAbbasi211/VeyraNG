@@ -27,6 +27,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Person
@@ -196,6 +197,7 @@ fun HomeScreen(
                         copyErrorToClipboard(context, friendly = friendly, raw = connectionError)
                         Toast.makeText(context, R.string.copied_to_clipboard, Toast.LENGTH_SHORT).show()
                     },
+                    onDismiss = viewModel::clearError,
                 )
             }
 
@@ -459,15 +461,17 @@ private fun copyErrorToClipboard(context: Context, friendly: String, raw: String
     }
 }
 
-/** One plain sentence above the preserved raw error, with a copy action. */
+/** One plain sentence above the preserved raw error, with copy and dismiss actions. */
 @Composable
 private fun ConnectionErrorCard(
     friendly: String,
     raw: String,
     onCopy: () -> Unit,
+    onDismiss: () -> Unit,
 ) {
     val colors = VeyraTheme.colors
     val copyDescription = stringResource(R.string.home_error_copy)
+    val dismissDescription = stringResource(R.string.home_error_dismiss)
     VeyraCard {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -502,14 +506,25 @@ private fun ConnectionErrorCard(
                     color = colors.textSecondary,
                 )
             }
-            IconCircleButton(
-                icon = Icons.Rounded.ContentCopy,
-                contentDescription = copyDescription,
-                onClick = onCopy,
-                size = 40.dp,
-                containerColor = colors.cardElevated,
-                contentColor = colors.textSecondary,
-            )
+            Column {
+                IconCircleButton(
+                    icon = Icons.Rounded.ContentCopy,
+                    contentDescription = copyDescription,
+                    onClick = onCopy,
+                    size = 40.dp,
+                    containerColor = colors.cardElevated,
+                    contentColor = colors.textSecondary,
+                )
+                Spacer(Modifier.height(8.dp))
+                IconCircleButton(
+                    icon = Icons.Rounded.Close,
+                    contentDescription = dismissDescription,
+                    onClick = onDismiss,
+                    size = 40.dp,
+                    containerColor = colors.cardElevated,
+                    contentColor = colors.textSecondary,
+                )
+            }
         }
     }
 }

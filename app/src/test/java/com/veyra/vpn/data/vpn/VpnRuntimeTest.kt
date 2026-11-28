@@ -98,6 +98,58 @@ class VpnRuntimeTest {
     }
 
     @Test
+    fun regression_serviceDestroy_keepsErrorVisible() {
+        // The "flashing error" bug: fail() -> stopSelf() -> onDestroy used to reset the
+        // state to Disconnected ~1s after the error appeared, so the user could never read it.
+        val node = server()
+        VpnRuntime.connecting(node)
+        VpnRuntime.error("Android refused to create the VPN interface.", node)
+
+        VpnRuntime.onServiceDestroyed()
+
+        val state = VpnRuntime.connection.value
+        assertEquals(VpnPhase.ERROR, state.phase)
+        assertEquals("Android refused to create the VPN interface.", state.errorMessage)
+        assertEquals(node, state.server)
+    }
+
+    @Test
+    fun serviceDestroy_resetsNonErrorPhases() {
+        val node = server()
+        VpnRuntime.connecting(node)
+        VpnRuntime.onServiceDestroyed()
+        assertEquals(VpnPhase.DISCONNECTED, VpnRuntime.connection.value.phase)
+
+        VpnRuntime.connecting(node)
+        VpnRuntime.connected(node)
+        VpnRuntime.onServiceDestroyed()
+        assertEquals(VpnPhase.DISCONNECTED, VpnRuntime.connection.value.phase)
+
+        VpnRuntime.connecting(node)
+        VpnRuntime.disconnecting()
+        VpnRuntime.onServiceDestroyed()
+        assertEquals(VpnPhase.DISCONNECTED, VpnRuntime.connection.value.phase)
+    }
+
+    @Test
+    fun clearError_returnsToDisconnectedKeepingServer_onlyFromError() {
+        val node = server()
+        VpnRuntime.connecting(node)
+        VpnRuntime.error("The connection attempt timed out.", node)
+
+        VpnRuntime.clearError()
+        val state = VpnRuntime.connection.value
+        assertEquals(VpnPhase.DISCONNECTED, state.phase)
+        assertNull(state.errorMessage)
+        assertEquals(node, state.server)
+
+        // Dismissing outside an Error state must not disturb the current state.
+        VpnRuntime.connecting(node)
+        VpnRuntime.clearError()
+        assertEquals(VpnPhase.CONNECTING, VpnRuntime.connection.value.phase)
+    }
+
+    @Test
     fun error_withBlankMessageUsesFallback() {
         VpnRuntime.error("", null)
         assertEquals("The VPN could not start.", VpnRuntime.connection.value.errorMessage)
