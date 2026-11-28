@@ -7,6 +7,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
+import android.net.Network
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
@@ -16,6 +18,7 @@ import com.veyra.vpn.MainActivity
 import com.veyra.vpn.R
 import com.veyra.vpn.data.subscription.ProxyLinkParser
 import com.veyra.vpn.data.subscription.XrayConfigBuilder
+import com.veyra.vpn.data.vpn.NetworkMonitor
 import com.veyra.vpn.data.vpn.VpnRuntime
 import com.veyra.vpn.data.vpn.XrayEngine
 import com.veyra.vpn.domain.model.Server
@@ -39,11 +42,14 @@ class VeyraVpnService : VpnService() {
     private var tunInterface: ParcelFileDescriptor? = null
     private var trafficJob: Job? = null
     private var connectJob: Job? = null
+    private var watchdogJob: Job? = null
+    private var networkMonitor: NetworkMonitor? = null
     private var activeServer: Server? = null
     private val stateLock = Any()
     @Volatile private var generation = 0
     @Volatile private var running = false
     @Volatile private var connectInProgress = false
+    @Volatile private var isReloading = false
 
     override fun onCreate() {
         super.onCreate()
@@ -67,6 +73,7 @@ class VeyraVpnService : VpnService() {
                 activeServer = server
                 VpnRuntime.connecting(server)
                 startForegroundCompat(notification(server, null))
+                startWatchdog(token)
                 connectJob = scope.launch {
                     try {
                         connect(server, token)
@@ -84,22 +91,34 @@ class VeyraVpnService : VpnService() {
     }
 
     override fun onRevoke() {
+        // The system took the VPN away (user, another VPN, or always-on takeover).
+        // Bring the UI back to Disconnected through the normal teardown path.
         stopVpn()
         super.onRevoke()
     }
 
     override fun onDestroy() {
         synchronized(stateLock) { generation++; connectInProgress = false }
+        watchdogJob?.cancel()
+        watchdogJob = null
         connectJob?.cancel()
         connectJob = null
         trafficJob?.cancel()
         trafficJob = null
+        stopNetworkMonitor()
         val controller = core
         core = null
-        if (controller != null) runCatching { if (controller.isRunning) controller.stopLoop() }
+        // StopLoop blocks on the core mutex; if a StartLoop is still in flight on an IO
+        // thread, stopping here on the main thread would freeze the UI. Stop off-main.
+        if (controller != null) {
+            Thread {
+                runCatching { if (controller.isRunning) controller.stopLoop() }
+            }.apply { isDaemon = true }.start()
+        }
         closeTun()
-        if (running) VpnRuntime.disconnected()
         running = false
+        // Whatever the phase was (Connecting included), the tunnel is gone now.
+        VpnRuntime.disconnected()
         scope.cancel()
         super.onDestroy()
     }
@@ -143,7 +162,9 @@ class VeyraVpnService : VpnService() {
                 runCatching { fd?.close() }
                 return
             }
+            cancelWatchdog()
             updateNotification(server, connected = true)
+            startNetworkMonitor()
             startTrafficLoop(controller)
         } catch (error: Throwable) {
             if (error is kotlinx.coroutines.CancellationException) {
@@ -154,6 +175,35 @@ class VeyraVpnService : VpnService() {
             runCatching { controller?.takeIf { it.isRunning }?.stopLoop() }
             runCatching { fd?.takeIf { it !== tunInterface }?.close() }
             if (isCurrent(token)) fail(friendly(error), token)
+        }
+    }
+
+    /**
+     * Rebuilds and restarts the core on the same TUN descriptor after the upstream network
+     * changed. Server domains are re-resolved while rebuilding the config, because an address
+     * resolved on a network that is gone can be unusable on the new one. The VPN interface,
+     * the service and the notification all stay up, so the reload is invisible in the UI
+     * apart from traffic pausing briefly.
+     */
+    private suspend fun reloadCore() {
+        if (isReloading || !running) return
+        val controller = core ?: return
+        val server = activeServer ?: return
+        val tun = tunInterface ?: return
+        isReloading = true
+        try {
+            runCatching { if (controller.isRunning) controller.stopLoop() }
+            if (!running) return
+            val config = XrayConfigBuilder.build(server)
+            controller.startLoop(config, tun.fd)
+            if (!controller.isRunning) {
+                throw IllegalStateException("Xray-core did not resume after the network changed.")
+            }
+        } catch (error: Throwable) {
+            if (error is kotlinx.coroutines.CancellationException) throw error
+            if (running) fail(friendly(error))
+        } finally {
+            isReloading = false
         }
     }
 
@@ -176,6 +226,47 @@ class VeyraVpnService : VpnService() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) runCatching { builder.setMetered(false) }
         return builder.establish()
             ?: throw IllegalStateException("Android refused to create the VPN interface. Turn off any other VPN and try again.")
+    }
+
+    private fun startWatchdog(token: Int) {
+        watchdogJob?.cancel()
+        watchdogJob = scope.launch {
+            delay(CONNECT_WATCHDOG_MS)
+            // startLoop only loads the config; it does not dial the server. If the core is
+            // still not running after the watchdog window, something is wedged (device or
+            // core) and the UI must not stay in Connecting forever.
+            fail(
+                "The connection attempt timed out. The server may be unreachable or the network too unstable.",
+                token,
+            )
+        }
+    }
+
+    private fun cancelWatchdog() {
+        watchdogJob?.cancel()
+        watchdogJob = null
+    }
+
+    private fun startNetworkMonitor() {
+        if (networkMonitor != null) return
+        val connectivity = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
+        networkMonitor = NetworkMonitor(
+            connectivity = connectivity,
+            onNetworksChanged = { networks -> updateUnderlyingNetworks(networks) },
+            onHandover = {
+                scope.launch { reloadCore() }
+            },
+        ).also { it.register() }
+    }
+
+    private fun stopNetworkMonitor() {
+        networkMonitor?.unregister()
+        networkMonitor = null
+    }
+
+    private fun updateUnderlyingNetworks(networks: Array<Network>) {
+        if (!running) return
+        runCatching { setUnderlyingNetworks(networks) }
     }
 
     private fun startTrafficLoop(controller: CoreController) {
@@ -219,8 +310,11 @@ class VeyraVpnService : VpnService() {
             generation
         }
         VpnRuntime.disconnecting()
+        watchdogJob?.cancel()
+        watchdogJob = null
         connectJob?.cancel()
         connectJob = null
+        stopNetworkMonitor()
         scope.launch {
             teardownCore()
             synchronized(stateLock) {
@@ -254,8 +348,12 @@ class VeyraVpnService : VpnService() {
             running = false
             VpnRuntime.error(message, activeServer)
         }
+        watchdogJob?.cancel()
+        watchdogJob = null
         trafficJob?.cancel()
         trafficJob = null
+        stopNetworkMonitor()
+        // core is only non-null while connected; StopLoop then runs on this (IO) caller.
         runCatching { core?.stopLoop() }
         core = null
         closeTun()
@@ -355,14 +453,17 @@ class VeyraVpnService : VpnService() {
         stopForeground(STOP_FOREGROUND_REMOVE)
     }
 
-    companion object {
+    private companion object {
         const val ACTION_CONNECT = "com.veyra.vpn.action.CONNECT"
         const val ACTION_DISCONNECT = "com.veyra.vpn.action.DISCONNECT"
         const val EXTRA_LINK = "com.veyra.vpn.extra.LINK"
         const val EXTRA_NAME = "com.veyra.vpn.extra.NAME"
         private const val CHANNEL_ID = "veyra_vpn"
         private const val NOTIFICATION_ID = 4102
+        private const val CONNECT_WATCHDOG_MS = 20_000L
+    }
 
+    companion object {
         fun connect(context: Context, server: Server) {
             val intent = Intent(context, VeyraVpnService::class.java)
                 .setAction(ACTION_CONNECT)
