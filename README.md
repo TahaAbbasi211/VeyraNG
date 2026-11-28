@@ -24,8 +24,21 @@ Jetpack Compose + Material 3, a real Android `VpnService`, and a vendored Xray-c
   fetcher, in the manifest and by the network security config.
 - **Persistence.** The subscription URL, parsed servers, selected server and mode live in
   private app storage. Links are never shown in the UI or written to any log.
+- **Add configurations manually** (Servers → **Add**): paste from the clipboard (auto-detects
+  one link, many links, or a subscription URL), import a `.txt`/`.json` file via the system
+  picker, or fill an explicit HTTP-proxy form. Manual entries live in a separate
+  *Manual* group with rename/delete and are never touched by subscription refreshes.
+  Supported manual schemes: `vless://`, `vmess://`, `trojan://`, `ss://`, `socks5://` /
+  `socks://`, `http://` proxy links (explicit port, no path), `hysteria2://` / `hy2://`,
+  `wireguard://` URIs and WireGuard `.conf` files. QR scanning is not included (the camera
+  stack would add a heavy dependency). Every generated config is validated against the
+  bundled Xray core by an instrumented test.
 - **Real latency tests.** *Test all* opens a TCP connection per VLESS/VMess/Trojan/SS server
   (4 s timeout); Hysteria2 uses the Xray delay probe (QUIC). Nothing is hardcoded or random.
+- **Real subscription usage.** The Home card and the details screen show upload/download/
+  total/expiry parsed from the provider's `Subscription-Userinfo` header plus the
+  `Profile-Title`; when the provider sends no header the card shows an empty state instead
+  of invented numbers.
 - **Real connection states.** `Disconnected`, `Connecting`, `Connected`, `Disconnecting`,
   `Error` come from the service, with live traffic counters and real error text.
 - **Tunnel settings that actually apply** (read fresh at every connect and network reload):
@@ -67,7 +80,8 @@ Jetpack Compose + Material 3, a real Android `VpnService`, and a vendored Xray-c
   covers boot restarts.
 - **QUIC transport**, unknown transports — rejected with an explicit message.
 - **Owner backend / remote accounts** — the activation flow was removed; the traffic/quota
-  card on Home comes from the provider's `Subscription-Userinfo` response header.
+  card on Home comes from the provider's `Subscription-Userinfo` response header. TUIC
+  links stay rejected.
 
 Supported transports per protocol: TCP, WebSocket, gRPC, HTTP/2, HTTPUpgrade, XHTTP, mKCP;
 TLS, Reality (requires `pbk`), Vision flow. Hysteria2 via Xray's `hysteria` outbound v2 with
