@@ -15,7 +15,7 @@ LINK=$(python -I -c "import json; d=json.load(open(r'$SRV')); print(d[0]['rawLin
 NAME=$(python -I -c "import json; d=json.load(open(r'$SRV')); print(d[0]['name'][:20])")
 
 # ---- 0. baseline public IP while no VPN is up ----
-BASE_IP=$("$A" shell "curl -s --max-time 10 https://ipinfo.io/ip" 2>/dev/null | tr -d '\r\n')
+BASE_IP=$("$A" shell "curl -s --max-time 10 https://api.ipify.org" 2>/dev/null | tr -d '\r\n')
 say "baseline_public_ip=${BASE_IP}"
 
 # ---- 1. wait for first unlock (keyguard gone) ----
@@ -96,7 +96,7 @@ fi
 # ---- 6. tunnel proof ----
 say "=== tunnel proof ==="
 "$A" shell "dumpsys connectivity" >> "$EVW" 2>/dev/null
-VPN_IP=$("$A" shell "curl -s --max-time 15 https://ipinfo.io/ip" 2>/dev/null | tr -d '\r\n')
+VPN_IP=$("$A" shell "curl -s --max-time 15 https://api.ipify.org" 2>/dev/null | tr -d '\r\n')
 say "baseline_public_ip=${BASE_IP}"
 say "vpn_public_ip=${VPN_IP}"
 say "ip_compare_differs=$([ -n "$BASE_IP" ] && [ -n "$VPN_IP" ] && [ "$BASE_IP" != "$VPN_IP" ] && echo YES || echo NO)"
