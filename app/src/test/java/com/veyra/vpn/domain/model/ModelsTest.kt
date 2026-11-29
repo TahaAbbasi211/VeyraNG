@@ -36,6 +36,17 @@ class ModelsTest {
     }
 
     @Test
+    fun subscriptionInfo_expiresInDaysRoundsUp() {
+        val now = 0L
+        val day = 24L * 60 * 60 * 1000
+        assertEquals(1, SubscriptionInfo(expiresAtMillis = day / 2).expiresInDays(now))
+        assertEquals(1, SubscriptionInfo(expiresAtMillis = day).expiresInDays(now))
+        assertEquals(2, SubscriptionInfo(expiresAtMillis = day + 1).expiresInDays(now))
+        assertEquals(0, SubscriptionInfo(expiresAtMillis = 0).expiresInDays(now))
+        assertNull(SubscriptionInfo().expiresInDays(now))
+    }
+
+    @Test
     fun subscriptionInfo_withoutQuotaStaysZero() {
         val info = SubscriptionInfo(uploadBytes = 5L, downloadBytes = 5L)
         assertFalse(info.hasQuota)

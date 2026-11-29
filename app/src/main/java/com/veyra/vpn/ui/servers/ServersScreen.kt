@@ -83,6 +83,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.veyra.vpn.R
+import com.veyra.vpn.domain.model.CountryDetect
 import com.veyra.vpn.domain.model.Server
 import com.veyra.vpn.ui.common.countryNameRes
 import com.veyra.vpn.ui.common.formatNumber
@@ -211,6 +212,8 @@ fun ServersScreen(
             }
             if (state.totalServerCount > 0) {
                 item {
+                    SectionHeader(text = stringResource(R.string.servers_recommended))
+                    Spacer(Modifier.height(8.dp))
                     AutoServerCard(
                         selected = state.isAuto,
                         onClick = viewModel::selectAuto,
@@ -302,15 +305,35 @@ fun ServersScreen(
                     }
                 }
             } else {
-                items(
-                    items = state.groups,
-                    key = { group -> group.countryCode },
-                ) { group ->
-                    CountryGroupCard(
-                        group = group,
-                        selectedServerId = state.selectedServerId,
-                        onSelect = viewModel::selectServer,
-                    )
+                state.groups.forEach { group ->
+                    item(key = "header-" + group.countryCode) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(VeyraTheme.colors.canvas)
+                                .padding(vertical = 6.dp, horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(countryNameRes(group.countryCode)),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = VeyraTheme.colors.textMuted,
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = group.countryCode,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = VeyraTheme.colors.textMuted.copy(alpha = 0.7f),
+                            )
+                        }
+                    }
+                    item(key = "group-" + group.countryCode) {
+                        CountryGroupCard(
+                            group = group,
+                            selectedServerId = state.selectedServerId,
+                            onSelect = viewModel::selectServer,
+                        )
+                    }
                 }
             }
         }
@@ -875,11 +898,10 @@ private fun ServerRow(
                 .background(colors.cardElevated, RoundedCornerShape(11.dp)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Dns,
-                contentDescription = null,
-                tint = if (server.isHealthy) colors.textSecondary else colors.danger,
-                modifier = Modifier.size(17.dp),
+            Text(
+                text = com.veyra.vpn.domain.model.CountryDetect.flagEmoji(server.countryCode)
+                    .ifBlank { "\uD83C\uDFAF" },
+                style = MaterialTheme.typography.titleMedium,
             )
         }
         Column(modifier = Modifier.weight(1f)) {
@@ -894,8 +916,7 @@ private fun ServerRow(
             Text(
                 text = when {
                     server.unsupportedReason != null -> stringResource(R.string.servers_unsupported)
-                    server.isHealthy -> "${server.city} · ${server.protocol.name}"
-                    else -> stringResource(R.string.servers_unhealthy)
+                    else -> CountryDetect.countryName(server.countryCode) + " · " + server.protocol.name
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = if (server.isHealthy) colors.textMuted else colors.danger,

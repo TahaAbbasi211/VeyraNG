@@ -28,11 +28,13 @@ data class HomeUiState(
     val speedHistory: List<Float> = List(28) { 0f },
     val errorMessage: String? = null,
     val errorCategory: VpnErrorCategory = VpnErrorCategory.OTHER,
+    val connectedAtMillis: Long? = null,
+    val serversReady: Int = 0,
 )
 
 class HomeViewModel(
     private val serverRepository: ServerRepository,
-    private val vpnController: VpnController,
+    val vpnController: VpnController,
 ) : ViewModel() {
 
     private val speedHistory = MutableStateFlow(List(28) { 0f })
@@ -42,6 +44,7 @@ class HomeViewModel(
         val server: Server?,
         val isAuto: Boolean,
         val info: SubscriptionInfo?,
+        val serversReady: Int,
         val history: List<Float>,
     )
 
@@ -50,13 +53,21 @@ class HomeViewModel(
         serverRepository.isAuto,
         vpnController.connection,
         serverRepository.subscriptionInfo,
+        serverRepository.servers,
         speedHistory,
-    ) { selectedServer, isAuto, connection, info, history ->
+    ) { values ->
+        val selectedServer = values[0] as com.veyra.vpn.domain.model.Server?
+        val isAuto = values[1] as Boolean
+        val connection = values[2] as com.veyra.vpn.domain.model.VpnConnection
+        val info = values[3] as com.veyra.vpn.domain.model.SubscriptionInfo?
+        val servers = values[4] as List<com.veyra.vpn.domain.model.Server>
+        val history = values[5] as List<Float>
         BaseState(
             connection = connection,
             server = connection.server ?: selectedServer,
             isAuto = isAuto,
             info = info,
+            serversReady = servers.count { it.unsupportedReason == null },
             history = history,
         )
     }
@@ -74,6 +85,7 @@ class HomeViewModel(
                 speedHistory = history,
                 errorMessage = base.connection.errorMessage,
                 errorCategory = base.connection.errorCategory,
+                connectedAtMillis = base.connection.connectedAtMillis,
             )
         }
         .stateIn(
@@ -120,6 +132,8 @@ class HomeViewModel(
     }
 
     fun reportError(message: String) { vpnController.reportError(message) }
+
+    val isRefreshing: StateFlow<Boolean> = serverRepository.isImporting
 
     fun refreshSubscription() {
         viewModelScope.launch { serverRepository.refreshSubscription() }

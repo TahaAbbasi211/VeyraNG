@@ -13,6 +13,11 @@
     <string name="nav_home">Home</string>
     <string name="nav_servers">Servers</string>
     <string name="nav_settings">Settings</string>
+    <string name="nav_services">Services</string>
+    <string name="services_data_left">Data left</string>
+    <string name="services_time_left">Time left</string>
+    <string name="services_ends">Ends</string>
+    <string name="services_title">My services</string>
     <string name="cd_open_account">Open account</string>
     <string name="cd_back">Go back</string>
     <string name="cd_search">Search</string>
@@ -54,6 +59,15 @@
     <string name="home_traffic_empty_cta">Add a subscription</string>
     <string name="home_traffic_no_quota">This subscription has no quota header; only the expiry below comes from the provider.</string>
     <string name="home_expires_unknown">No expiry provided</string>
+    <string name="home_expires_days">expires in %1$d d</string>
+    <string name="home_route_line">Route: %1$s &gt; Auto-select</string>
+    <string name="home_session">Session</string>
+    <string name="home_ip_now">Your IP now: %1$s</string>
+    <string name="home_ip_now_unknown">Your IP now: unknown</string>
+    <string name="home_servers_ready">ready</string>
+    <string name="home_ping">Ping</string>
+    <string name="home_data_used">Data used</string>
+    <string name="home_protected_for">Protected for %1$s</string>
     <string name="home_auto_badge">AUTO</string>
     <string name="home_speed_chart_description">Live download speed trend</string>
 
@@ -61,6 +75,7 @@
     <string name="servers_title">Servers</string>
     <string name="servers_subtitle">Choose where your traffic exits.</string>
     <string name="servers_search_hint">Search country or server</string>
+    <string name="servers_recommended">Recommended</string>
     <string name="servers_auto_title">Auto (best)</string>
     <string name="servers_auto_subtitle">Smart routing picks the lowest-latency healthy server.</string>
     <string name="servers_auto_badge">SMART</string>
@@ -162,7 +177,7 @@
     <string name="settings_close_sheet">Close</string>
 
     <!-- Account -->
-    <string name="account_title">Account</string>
+    <string name="account_title">My services</string>
     <string name="account_active">Active</string>
     <string name="account_plan">Community</string>
     <string name="account_details_section">Account details</string>

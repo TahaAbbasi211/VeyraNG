@@ -171,50 +171,35 @@ fun ConnectButton(
                 style = Stroke(width = 1.dp.toPx()),
             )
 
-            drawCircle(
-                color = animatedActive.copy(alpha = 0.06f + pulse * 0.05f),
-                radius = orbitRadius * (0.86f + pulse * 0.08f),
-                center = center,
-                style = Stroke(width = 1.dp.toPx()),
-            )
-
-            rotate(rotation) {
-                drawArc(
-                    color = animatedActive.copy(alpha = 0.9f),
-                    startAngle = -90f,
-                    sweepAngle = if (isBusy) 78f else 52f,
-                    useCenter = false,
-                    topLeft = Offset(center.x - orbitRadius, center.y - orbitRadius),
-                    size = Size(orbitRadius * 2f, orbitRadius * 2f),
-                    style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round),
+            if (!isConnected) {
+                drawCircle(
+                    color = animatedActive.copy(alpha = 0.06f + pulse * 0.05f),
+                    radius = orbitRadius * (0.86f + pulse * 0.08f),
+                    center = center,
+                    style = Stroke(width = 1.dp.toPx()),
                 )
             }
-            rotate(-rotation * 1.7f) {
-                drawArc(
-                    color = animatedActive.copy(alpha = 0.4f),
-                    startAngle = 40f,
-                    sweepAngle = 26f,
-                    useCenter = false,
-                    topLeft = Offset(center.x - orbitRadius, center.y - orbitRadius),
-                    size = Size(orbitRadius * 2f, orbitRadius * 2f),
-                    style = Stroke(width = 1.4.dp.toPx(), cap = StrokeCap.Round),
-                )
+
+            if (isBusy) {
+                rotate(rotation) {
+                    drawArc(
+                        color = animatedActive.copy(alpha = 0.9f),
+                        startAngle = -90f,
+                        sweepAngle = 78f,
+                        useCenter = false,
+                        topLeft = Offset(center.x - orbitRadius, center.y - orbitRadius),
+                        size = Size(orbitRadius * 2f, orbitRadius * 2f),
+                        style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round),
+                    )
+                }
             }
 
             val coreBrush = Brush.verticalGradient(
-                colors = if (isConnected) {
-                    listOf(
-                        Color(0xFF1C5E51),
-                        Color(0xFF0E3D36),
-                        Color(0xFF08241F),
-                    )
-                } else {
-                    listOf(
-                        Color(0xFF2A2450),
-                        Color(0xFF17142F),
-                        Color(0xFF0D0B1C),
-                    )
-                },
+                listOf(
+                    animatedActive.copy(alpha = if (isConnected) 0.34f else 0.22f),
+                    Color(0xFF121016),
+                    Color(0xFF0C0B10),
+                ),
                 startY = center.y - coreRadius,
                 endY = center.y + coreRadius,
             )
@@ -242,19 +227,6 @@ fun ConnectButton(
                 style = Stroke(width = 1.2.dp.toPx()),
             )
 
-            val markerRadius = coreRadius * 1.34f
-            listOf(-90f, 0f, 90f, 180f).forEach { angle ->
-                val radians = Math.toRadians(angle.toDouble())
-                val marker = Offset(
-                    center.x + (markerRadius * kotlin.math.cos(radians)).toFloat(),
-                    center.y + (markerRadius * kotlin.math.sin(radians)).toFloat(),
-                )
-                drawCircle(
-                    color = animatedActive.copy(alpha = 0.32f),
-                    radius = 1.6.dp.toPx(),
-                    center = marker,
-                )
-            }
         }
 
         Column(

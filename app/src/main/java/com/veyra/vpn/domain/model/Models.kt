@@ -67,6 +67,17 @@ data class SubscriptionInfo(
 
     fun isExpired(nowMillis: Long = System.currentTimeMillis()): Boolean =
         expiresAtMillis?.let { it <= nowMillis } ?: false
+
+    /** Whole days until expiry (0 when due today/past); null when no expiry was provided. */
+    fun expiresInDays(nowMillis: Long = System.currentTimeMillis()): Int? =
+        expiresAtMillis?.let { expires ->
+            val diff = expires - nowMillis
+            if (diff <= 0L) 0 else ((diff + DAY_MS - 1) / DAY_MS).toInt()
+        }
+
+    private companion object {
+        const val DAY_MS = 24L * 60 * 60 * 1000
+    }
 }
 
 data class AppPreferences(

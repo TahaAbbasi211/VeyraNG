@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -34,12 +35,7 @@ fun CountryBadge(
         modifier = modifier
             .size(size)
             .background(
-                brush = androidx.compose.ui.graphics.Brush.linearGradient(
-                    colors = listOf(
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
-                        MaterialTheme.colorScheme.secondary.copy(alpha = 0.10f),
-                    ),
-                ),
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
                 shape = RoundedCornerShape(14.dp),
             ),
         contentAlignment = Alignment.Center,
@@ -62,28 +58,26 @@ fun LatencyChip(
 ) {
     val persianDigits = LocalPersianDigits.current
     val color = latencyColor(latencyMs)
+    val colors = VeyraTheme.colors
     val text = if (latencyMs == null) {
         stringResource(R.string.servers_latency_timeout)
     } else {
         stringResource(R.string.servers_latency_value, formatNumber(latencyMs.toLong(), persianDigits))
     }
     Row(
-        modifier = modifier
-            .background(color.copy(alpha = 0.11f), CircleShape)
-            .padding(horizontal = 9.dp, vertical = 5.dp),
+        modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         Box(
             modifier = Modifier
-                .size(5.dp)
+                .size(6.dp)
                 .background(color, CircleShape),
         )
         Text(
             text = text,
-            style = MaterialTheme.typography.labelSmall,
-            color = color,
-            fontWeight = FontWeight.Medium,
+            style = MaterialTheme.typography.labelMedium,
+            color = if (latencyMs == null) colors.textMuted else VeyraTheme.colors.textSecondary,
         )
     }
 }

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -21,8 +22,10 @@ import com.veyra.vpn.ui.components.VeyraBottomBar
 import com.veyra.vpn.ui.theme.VeyraTheme
 
 @Composable
-fun MainShell() {
+fun MainShell(homeViewModel: com.veyra.vpn.ui.home.HomeViewModel = org.koin.compose.viewmodel.koinViewModel()) {
     val navController = rememberNavController()
+    val powerConnection by homeViewModel.vpnController.connection.collectAsStateWithLifecycle()
+    val powerToggle = { homeViewModel.toggleConnection() }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val showBottomBar = currentRoute == null || currentRoute in Routes.topLevel
@@ -51,6 +54,8 @@ fun MainShell() {
                 VeyraBottomBar(
                     selectedRoute = currentRoute ?: Routes.HOME,
                     onNavigate = ::navigateTopLevel,
+                    powerPhase = powerConnection.phase,
+                    onPowerToggle = powerToggle,
                 )
             }
         },
