@@ -10,5 +10,5 @@ object Routes {
     const val SPLIT_TUNNEL = "split_tunnel"
     const val MANUAL_SERVER = "manual_server?serverId={serverId}"
 
-    val topLevel = setOf(HOME, SERVERS, SETTINGS)
+    val topLevel = setOf(HOME, SERVERS, ACCOUNT, SETTINGS)
 }

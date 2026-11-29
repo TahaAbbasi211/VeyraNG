@@ -81,7 +81,7 @@ data class SubscriptionInfo(
 }
 
 data class AppPreferences(
-    val theme: ThemeMode = ThemeMode.DARK,
+    val theme: ThemeMode = ThemeMode.LIGHT,
     val persianDigits: Boolean = false,
     val autoConnect: Boolean = true,
     val bypassLan: Boolean = true,

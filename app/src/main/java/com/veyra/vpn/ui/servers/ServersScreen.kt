@@ -1,5 +1,7 @@
 package com.veyra.vpn.ui.servers
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -30,25 +33,24 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.DriveFileRenameOutline
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.NetworkCheck
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -62,47 +64,44 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.veyra.vpn.R
 import com.veyra.vpn.domain.model.CountryDetect
 import com.veyra.vpn.domain.model.Server
 import com.veyra.vpn.ui.common.countryNameRes
 import com.veyra.vpn.ui.common.formatNumber
-import com.veyra.vpn.ui.common.localizeDigits
-import com.veyra.vpn.ui.components.CountryBadge
 import com.veyra.vpn.ui.components.EmptyState
 import com.veyra.vpn.ui.components.InfoBanner
 import com.veyra.vpn.ui.components.LatencyChip
 import com.veyra.vpn.ui.components.PrimaryButton
-import com.veyra.vpn.ui.components.ScreenHeader
-import androidx.compose.material3.ExperimentalMaterial3Api
 import com.veyra.vpn.ui.components.SectionHeader
 import com.veyra.vpn.ui.components.SettingsDivider
 import com.veyra.vpn.ui.components.SettingsGroup
 import com.veyra.vpn.ui.components.SettingsRow
-import com.veyra.vpn.ui.components.SoftButton
-import com.veyra.vpn.ui.components.StatusPill
 import com.veyra.vpn.ui.components.VeyraCard
 import com.veyra.vpn.ui.components.VeyraSearchField
+import com.veyra.vpn.ui.components.neuInsetCircle
+import com.veyra.vpn.ui.components.neuRaised
+import com.veyra.vpn.ui.theme.AccentIdle
+import com.veyra.vpn.ui.theme.AccentIdleDeep
 import com.veyra.vpn.ui.theme.Dimens
 import com.veyra.vpn.ui.theme.LocalPersianDigits
 import com.veyra.vpn.ui.theme.VeyraTheme
@@ -122,8 +121,8 @@ fun ServersScreen(
     val context = LocalContext.current
     var subscriptionInput by rememberSaveable { mutableStateOf("") }
     var showAddSheet by rememberSaveable { mutableStateOf(false) }
+    var showSubscriptionDialog by rememberSaveable { mutableStateOf(false) }
     var showHttpProxyDialog by rememberSaveable { mutableStateOf(false) }
-    var editingServer by remember { mutableStateOf<Server?>(null) }
     var renamingServer by remember { mutableStateOf<Server?>(null) }
     val clipboardManager = LocalClipboardManager.current
     val filePickerLauncher = rememberLauncherForActivityResult(
@@ -135,6 +134,7 @@ fun ServersScreen(
             if (!text.isNullOrBlank()) viewModel.addFromText(text)
         }
     }
+
     Box(modifier = Modifier.fillMaxSize()) {
         LaunchedEffect(state.subscriptionUrl) {
             state.subscriptionUrl?.takeIf { it.isNotBlank() }?.let { subscriptionInput = it }
@@ -144,54 +144,46 @@ fun ServersScreen(
                 snackbarHostState.showSnackbar(message)
             }
         }
+
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 start = Dimens.ScreenPadding,
                 end = Dimens.ScreenPadding,
-                top = 8.dp,
-                bottom = 28.dp,
+                top = 10.dp,
+                bottom = 132.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                ScreenHeader(
-                    title = stringResource(R.string.servers_title),
-                    subtitle = stringResource(R.string.servers_subtitle),
-                    trailing = {
-                        SoftButton(
-                            text = if (state.isTesting) {
-                                stringResource(R.string.servers_testing)
-                            } else {
-                                stringResource(R.string.servers_test_all)
-                            },
-                            onClick = viewModel::testAll,
-                            enabled = !state.isTesting && state.totalServerCount > 0,
-                            leading = {
-                                Icon(
-                                    imageVector = Icons.Rounded.Speed,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(15.dp),
-                                )
-                            },
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = stringResource(R.string.servers_choose_title),
+                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                        color = colors.textPrimary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        NeuHeaderSquareButton(
+                            icon = Icons.Rounded.Add,
+                            contentDescription = stringResource(R.string.servers_add_cd),
+                            onClick = { showAddSheet = true },
                         )
-                    },
-                )
+                        NeuHeaderSquareButton(
+                            icon = Icons.Rounded.Refresh,
+                            contentDescription = stringResource(R.string.servers_test_all),
+                            loading = state.isTesting,
+                            enabled = !state.isTesting && state.totalServerCount > 0,
+                            onClick = viewModel::testAll,
+                        )
+                    }
+                }
             }
-            item {
-                SubscriptionCard(
-                    value = subscriptionInput,
-                    onValueChange = { subscriptionInput = it },
-                    isImporting = state.isImporting,
-                    hasServers = state.totalServerCount > 0,
-                    error = state.importError,
-                    onImport = { viewModel.importSubscription(subscriptionInput) },
-                    onClear = {
-                        subscriptionInput = ""
-                        viewModel.clearSubscription()
-                    },
-                )
-            }
+
             item {
                 VeyraSearchField(
                     value = state.query,
@@ -201,15 +193,34 @@ fun ServersScreen(
                     clearContentDescription = stringResource(R.string.cd_clear_search),
                 )
             }
+
+            if (state.totalServerCount == 0 && state.subscriptionUrl.isNullOrBlank()) {
+                item {
+                    SubscriptionCard(
+                        value = subscriptionInput,
+                        onValueChange = { subscriptionInput = it },
+                        isImporting = state.isImporting,
+                        hasServers = false,
+                        error = state.importError,
+                        onImport = { viewModel.importSubscription(subscriptionInput) },
+                        onClear = {
+                            subscriptionInput = ""
+                            viewModel.clearSubscription()
+                        },
+                    )
+                }
+            }
+
             if (state.isTesting) {
                 item {
                     InfoBanner(
                         text = stringResource(R.string.servers_testing_wait),
                         icon = Icons.Rounded.NetworkCheck,
-                        tone = MaterialTheme.colorScheme.primary,
+                        tone = AccentIdle,
                     )
                 }
             }
+
             if (state.totalServerCount > 0) {
                 item {
                     SectionHeader(text = stringResource(R.string.servers_recommended))
@@ -220,32 +231,7 @@ fun ServersScreen(
                     )
                 }
             }
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    SectionHeader(
-                        text = stringResource(R.string.nav_servers),
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        text = localizeDigits(
-                            pluralStringResource(
-                                R.plurals.servers_count,
-                                state.totalCount,
-                                state.totalCount,
-                            ),
-                            persianDigits,
-                        ),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.textMuted,
-                    )
-                }
-            }
+
             if (state.manualServers.isNotEmpty()) {
                 item {
                     Column(modifier = Modifier.padding(top = 4.dp)) {
@@ -257,38 +243,25 @@ fun ServersScreen(
                         )
                     }
                 }
-                item {
-                    VeyraCard(contentPadding = PaddingValues(0.dp)) {
-                        state.manualServers.forEachIndexed { index, server ->
-                            ManualServerRow(
-                                server = server,
-                                selected = server.id == state.selectedServerId,
-                                onSelect = { viewModel.selectServer(server.id) },
-                                onEdit = {
-                                    editingServer = server
-                                    onOpenManualServer(server.id)
-                                },
-                                onRename = { renamingServer = server },
-                                onDelete = { viewModel.deleteManual(server.id) },
-                                onCopyLink = {
-                                    clipboardManager.setText(AnnotatedString(server.rawLink))
-                                    scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.servers_copy_link)) }
-                                },
-                            )
-                            if (index != state.manualServers.lastIndex) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(start = 62.dp)
-                                        .height(1.dp)
-                                        .background(VeyraTheme.colors.cardBorder),
-                                )
+                items(state.manualServers, key = { "manual-${it.id}" }) { server ->
+                    ManualServerCard(
+                        server = server,
+                        selected = server.id == state.selectedServerId,
+                        onSelect = { viewModel.selectServer(server.id) },
+                        onEdit = { onOpenManualServer(server.id) },
+                        onRename = { renamingServer = server },
+                        onDelete = { viewModel.deleteManual(server.id) },
+                        onCopyLink = {
+                            clipboardManager.setText(AnnotatedString(server.rawLink))
+                            scope.launch {
+                                snackbarHostState.showSnackbar(context.getString(R.string.servers_copy_link))
                             }
-                        }
-                    }
+                        },
+                    )
                 }
             }
-            if (state.groups.isEmpty()) {
+
+            if (state.groups.isEmpty() && state.manualServers.isEmpty()) {
                 item {
                     if (state.totalServerCount == 0 && state.query.isBlank()) {
                         EmptyState(
@@ -306,65 +279,97 @@ fun ServersScreen(
                 }
             } else {
                 state.groups.forEach { group ->
-                    item(key = "header-" + group.countryCode) {
+                    item(key = "header-${group.countryCode}") {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(VeyraTheme.colors.canvas)
-                                .padding(vertical = 6.dp, horizontal = 4.dp),
+                                .padding(top = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(countryNameRes(group.countryCode)),
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = colors.textSecondary,
+                                )
+                                Text(
+                                    text = group.countryCode,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.textMuted,
+                                )
+                            }
                             Text(
-                                text = stringResource(countryNameRes(group.countryCode)),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = VeyraTheme.colors.textMuted,
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = group.countryCode,
+                                text = formatNumber(group.servers.size.toLong(), persianDigits),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = VeyraTheme.colors.textMuted.copy(alpha = 0.7f),
+                                color = colors.textMuted,
                             )
                         }
                     }
-                    item(key = "group-" + group.countryCode) {
-                        CountryGroupCard(
-                            group = group,
-                            selectedServerId = state.selectedServerId,
-                            onSelect = viewModel::selectServer,
+                    items(group.servers, key = { it.id }) { server ->
+                        ServerCard(
+                            server = server,
+                            selected = server.id == state.selectedServerId,
+                            isTesting = state.isTesting,
+                            onClick = {
+                                if (server.unsupportedReason == null) {
+                                    viewModel.selectServer(server.id)
+                                }
+                            },
                         )
                     }
                 }
             }
+
+            if (state.totalServerCount > 0) {
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.servers_failover_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textMuted,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+            }
+
+            item {
+                Spacer(Modifier.navigationBarsPadding())
+            }
         }
-        FloatingActionButton(
-            onClick = { showAddSheet = true },
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(bottom = 96.dp, end = 16.dp),
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Add,
-                contentDescription = stringResource(R.string.servers_add_cd),
-            )
-        }
+
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(16.dp),
+                .navigationBarsPadding()
+                .padding(start = 16.dp, end = 16.dp, bottom = 100.dp),
         )
     }
+
     if (showAddSheet) {
         AddConfigSheet(
             onDismiss = { showAddSheet = false },
+            onSubscription = {
+                showAddSheet = false
+                showSubscriptionDialog = true
+            },
             onPaste = {
                 showAddSheet = false
                 val clipboard = clipboardManager.getText()?.toString()
                 if (clipboard.isNullOrBlank()) {
-                    scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.servers_clipboard_empty)) }
+                    scope.launch {
+                        snackbarHostState.showSnackbar(context.getString(R.string.servers_clipboard_empty))
+                    }
                 } else {
                     viewModel.addFromText(clipboard)
                 }
@@ -383,6 +388,27 @@ fun ServersScreen(
             },
         )
     }
+
+    if (showSubscriptionDialog) {
+        SubscriptionDialog(
+            value = subscriptionInput,
+            onValueChange = { subscriptionInput = it },
+            isImporting = state.isImporting,
+            hasServers = state.totalServerCount > 0,
+            error = state.importError,
+            onImport = {
+                viewModel.importSubscription(subscriptionInput)
+                showSubscriptionDialog = false
+            },
+            onClear = {
+                subscriptionInput = ""
+                viewModel.clearSubscription()
+                showSubscriptionDialog = false
+            },
+            onDismiss = { showSubscriptionDialog = false },
+        )
+    }
+
     if (showHttpProxyDialog) {
         HttpProxyDialog(
             onDismiss = { showHttpProxyDialog = false },
@@ -392,6 +418,7 @@ fun ServersScreen(
             },
         )
     }
+
     renamingServer?.let { target ->
         RenameDialog(
             currentName = target.name,
@@ -405,7 +432,48 @@ fun ServersScreen(
 }
 
 @Composable
-private fun ManualServerRow(
+private fun NeuHeaderSquareButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    loading: Boolean = false,
+    enabled: Boolean = true,
+) {
+    val colors = VeyraTheme.colors
+    val shape = RoundedCornerShape(15.dp)
+    Box(
+        modifier = Modifier
+            .size(44.dp)
+            .neuRaised(
+                cornerRadius = 15.dp,
+                elevation = 5.5.dp,
+                lightShadowAlpha = if (enabled) 1f else 0.5f,
+                darkShadowAlpha = if (enabled) 1f else 0.45f,
+            )
+            .clip(shape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .alpha(if (enabled || loading) 1f else 0.55f),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (loading) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(18.dp),
+                strokeWidth = 2.dp,
+                color = AccentIdle,
+            )
+        } else {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = colors.textPrimary,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ManualServerCard(
     server: Server,
     selected: Boolean,
     onSelect: () -> Unit,
@@ -415,83 +483,88 @@ private fun ManualServerRow(
     onCopyLink: () -> Unit,
 ) {
     val colors = VeyraTheme.colors
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.055f) else Color.Transparent)
-            .selectable(
-                selected = selected,
-                enabled = server.unsupportedReason == null,
-                role = Role.RadioButton,
-                onClick = onSelect,
-            )
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    VeyraCard(
+        cornerRadius = 20.dp,
+        elevation = 6.dp,
+        borderColor = if (selected) AccentIdle.copy(alpha = 0.72f) else null,
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
     ) {
-        Box(
+        Row(
             modifier = Modifier
-                .size(36.dp)
-                .background(colors.cardElevated, RoundedCornerShape(11.dp)),
-            contentAlignment = Alignment.Center,
+                .fillMaxWidth()
+                .selectable(
+                    selected = selected,
+                    enabled = server.unsupportedReason == null,
+                    role = Role.RadioButton,
+                    onClick = onSelect,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Dns,
-                contentDescription = null,
-                tint = if (server.isHealthy) colors.textSecondary else colors.danger,
-                modifier = Modifier.size(17.dp),
-            )
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = server.name,
-                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = when {
-                    server.unsupportedReason != null -> stringResource(R.string.servers_unsupported)
-                    else -> "${server.city} · ${server.protocol.name}"
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = if (server.isHealthy) colors.textMuted else colors.danger,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        IconButton(onClick = onEdit) {
-            Icon(
-                imageVector = Icons.Rounded.Edit,
-                contentDescription = stringResource(R.string.mf_title_edit),
-                tint = colors.textSecondary,
-                modifier = Modifier.size(18.dp),
-            )
-        }
-        IconButton(onClick = onCopyLink) {
-            Icon(
-                imageVector = Icons.Rounded.ContentCopy,
-                contentDescription = stringResource(R.string.servers_copy_link),
-                tint = colors.textSecondary,
-                modifier = Modifier.size(18.dp),
-            )
-        }
-        IconButton(onClick = onRename) {
-            Icon(
-                imageVector = Icons.Rounded.DriveFileRenameOutline,
-                contentDescription = stringResource(R.string.servers_rename),
-                tint = colors.textSecondary,
-                modifier = Modifier.size(18.dp),
-            )
-        }
-        IconButton(onClick = onDelete) {
-            Icon(
-                imageVector = Icons.Rounded.DeleteOutline,
-                contentDescription = stringResource(R.string.servers_delete),
-                tint = colors.danger,
-                modifier = Modifier.size(18.dp),
-            )
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .neuRaised(cornerRadius = 12.dp, elevation = 3.5.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Dns,
+                    contentDescription = null,
+                    tint = if (server.isHealthy) colors.textSecondary else colors.danger,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = server.name,
+                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = when {
+                        server.unsupportedReason != null -> stringResource(R.string.servers_unsupported)
+                        else -> "${server.city} · ${server.protocol.name}"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (server.isHealthy) colors.textMuted else colors.danger,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            IconButton(onClick = onEdit, modifier = Modifier.size(34.dp)) {
+                Icon(
+                    imageVector = Icons.Rounded.Edit,
+                    contentDescription = stringResource(R.string.mf_title_edit),
+                    tint = colors.textSecondary,
+                    modifier = Modifier.size(17.dp),
+                )
+            }
+            IconButton(onClick = onCopyLink, modifier = Modifier.size(34.dp)) {
+                Icon(
+                    imageVector = Icons.Rounded.ContentCopy,
+                    contentDescription = stringResource(R.string.servers_copy_link),
+                    tint = colors.textSecondary,
+                    modifier = Modifier.size(17.dp),
+                )
+            }
+            IconButton(onClick = onRename, modifier = Modifier.size(34.dp)) {
+                Icon(
+                    imageVector = Icons.Rounded.DriveFileRenameOutline,
+                    contentDescription = stringResource(R.string.servers_rename),
+                    tint = colors.textSecondary,
+                    modifier = Modifier.size(17.dp),
+                )
+            }
+            IconButton(onClick = onDelete, modifier = Modifier.size(34.dp)) {
+                Icon(
+                    imageVector = Icons.Rounded.DeleteOutline,
+                    contentDescription = stringResource(R.string.servers_delete),
+                    tint = colors.danger,
+                    modifier = Modifier.size(17.dp),
+                )
+            }
         }
     }
 }
@@ -500,6 +573,7 @@ private fun ManualServerRow(
 @Composable
 private fun AddConfigSheet(
     onDismiss: () -> Unit,
+    onSubscription: () -> Unit,
     onPaste: () -> Unit,
     onFile: () -> Unit,
     onHttpProxy: () -> Unit,
@@ -516,17 +590,23 @@ private fun AddConfigSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .navigationBarsPadding()
                 .padding(horizontal = Dimens.ScreenPadding)
                 .padding(bottom = 24.dp),
         ) {
             Text(
                 text = stringResource(R.string.servers_add_sheet_title),
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
                 color = VeyraTheme.colors.textPrimary,
-                fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(bottom = 12.dp),
             )
             SettingsGroup {
+                SettingsRow(
+                    title = stringResource(R.string.servers_manage_subscription),
+                    icon = Icons.Rounded.Link,
+                    onClick = onSubscription,
+                )
+                SettingsDivider()
                 SettingsRow(
                     title = stringResource(R.string.servers_add_paste),
                     icon = Icons.Rounded.ContentPaste,
@@ -553,6 +633,82 @@ private fun AddConfigSheet(
             }
         }
     }
+}
+
+@Composable
+private fun SubscriptionDialog(
+    value: String,
+    onValueChange: (String) -> Unit,
+    isImporting: Boolean,
+    hasServers: Boolean,
+    error: String?,
+    onImport: () -> Unit,
+    onClear: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = VeyraTheme.colors
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.surfaceRaised,
+        title = { Text(stringResource(R.string.servers_subscription_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = stringResource(R.string.servers_subscription_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary,
+                )
+                OutlinedTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    placeholder = { Text(stringResource(R.string.servers_subscription_hint)) },
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Uri,
+                        imeAction = ImeAction.Done,
+                    ),
+                    shape = RoundedCornerShape(16.dp),
+                )
+                if (!error.isNullOrBlank()) {
+                    Text(
+                        text = error,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.danger,
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.servers_subscription_note),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.textMuted,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onImport,
+                enabled = value.isNotBlank() && !isImporting,
+            ) {
+                Text(
+                    stringResource(
+                        if (hasServers) R.string.servers_subscription_update else R.string.servers_subscription_import,
+                    ),
+                )
+            }
+        },
+        dismissButton = {
+            Row {
+                if (hasServers || value.isNotBlank()) {
+                    TextButton(onClick = onClear) {
+                        Text(stringResource(R.string.servers_subscription_clear), color = colors.danger)
+                    }
+                }
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        },
+    )
 }
 
 @Composable
@@ -602,7 +758,7 @@ private fun HttpProxyDialog(
                     singleLine = true,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    androidx.compose.material3.Checkbox(checked = tls, onCheckedChange = { tls = it })
+                    Checkbox(checked = tls, onCheckedChange = { tls = it })
                     Text(stringResource(R.string.servers_http_tls), style = MaterialTheme.typography.bodySmall)
                 }
             }
@@ -664,20 +820,20 @@ private fun SubscriptionCard(
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), RoundedCornerShape(12.dp)),
+                    .neuRaised(cornerRadius = 12.dp, elevation = 4.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Link,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = AccentIdle,
                     modifier = Modifier.size(19.dp),
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.servers_subscription_title),
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                     color = colors.textPrimary,
                 )
                 Spacer(Modifier.height(2.dp))
@@ -745,57 +901,43 @@ private fun AutoServerCard(
     onClick: () -> Unit,
 ) {
     val colors = VeyraTheme.colors
-    val primary = MaterialTheme.colorScheme.primary
-    Surface(
+    VeyraCard(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        color = if (selected) primary.copy(alpha = 0.08f) else colors.card,
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            if (selected) primary.copy(alpha = 0.48f) else colors.cardBorder,
-        ),
+        cornerRadius = 22.dp,
+        elevation = 7.dp,
+        borderColor = if (selected) AccentIdle.copy(alpha = 0.68f) else null,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
     ) {
         Row(
-            modifier = Modifier.padding(Dimens.CardPadding),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(13.dp),
         ) {
             Box(
                 modifier = Modifier
-                    .size(46.dp)
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
                     .background(
                         Brush.linearGradient(
-                            listOf(primary.copy(alpha = 0.28f), MaterialTheme.colorScheme.secondary.copy(alpha = 0.14f)),
+                            listOf(AccentIdle, AccentIdleDeep),
                         ),
-                        RoundedCornerShape(14.dp),
                     ),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = Icons.Rounded.AutoAwesome,
                     contentDescription = null,
-                    tint = primary,
+                    tint = Color.White,
                     modifier = Modifier.size(21.dp),
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(7.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.servers_auto_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = colors.textPrimary,
-                    )
-                    StatusPill(
-                        text = stringResource(R.string.servers_auto_badge),
-                        color = primary,
-                        dot = false,
-                    )
-                }
-                Spacer(Modifier.height(3.dp))
+                Text(
+                    text = stringResource(R.string.servers_auto_title),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = if (selected) AccentIdle else colors.textPrimary,
+                )
+                Spacer(Modifier.height(2.dp))
                 Text(
                     text = stringResource(R.string.servers_auto_subtitle),
                     style = MaterialTheme.typography.bodySmall,
@@ -808,68 +950,10 @@ private fun AutoServerCard(
 }
 
 @Composable
-private fun CountryGroupCard(
-    group: ServerGroup,
-    selectedServerId: String?,
-    onSelect: (String) -> Unit,
-) {
-    VeyraCard(contentPadding = PaddingValues(0.dp)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(9.dp),
-        ) {
-            Text(
-                text = stringResource(countryNameRes(group.countryCode)),
-                style = MaterialTheme.typography.titleSmall,
-                color = VeyraTheme.colors.textPrimary,
-            )
-            Text(
-                text = group.countryCode,
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
-                color = VeyraTheme.colors.textMuted,
-                modifier = Modifier
-                    .background(VeyraTheme.colors.cardElevated, CircleShape)
-                    .padding(horizontal = 7.dp, vertical = 2.dp),
-            )
-            Spacer(Modifier.weight(1f))
-            Text(
-                text = formatNumber(group.servers.size.toLong(), LocalPersianDigits.current),
-                style = MaterialTheme.typography.labelSmall,
-                color = VeyraTheme.colors.textMuted,
-            )
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(VeyraTheme.colors.cardBorder),
-        )
-        group.servers.forEachIndexed { index, server ->
-            ServerRow(
-                server = server,
-                selected = server.id == selectedServerId,
-                onClick = { if (server.unsupportedReason == null) onSelect(server.id) },
-            )
-            if (index != group.servers.lastIndex) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 62.dp)
-                        .height(1.dp)
-                        .background(VeyraTheme.colors.cardBorder),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ServerRow(
+private fun ServerCard(
     server: Server,
     selected: Boolean,
+    isTesting: Boolean,
     onClick: () -> Unit,
 ) {
     val colors = VeyraTheme.colors
@@ -877,72 +961,95 @@ private fun ServerRow(
         if (selected) R.string.cd_server_selected else R.string.cd_server_row,
         server.name,
     )
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.055f) else Color.Transparent)
-            .selectable(
-                selected = selected,
-                enabled = server.unsupportedReason == null,
-                role = Role.RadioButton,
-                onClick = onClick,
-            )
-            .semantics { contentDescription = rowDescription }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    VeyraCard(
+        cornerRadius = 20.dp,
+        elevation = 6.dp,
+        borderColor = if (selected) AccentIdle.copy(alpha = 0.72f) else null,
+        contentPadding = PaddingValues(0.dp),
     ) {
-        Box(
+        Row(
             modifier = Modifier
-                .size(36.dp)
-                .background(colors.cardElevated, RoundedCornerShape(11.dp)),
-            contentAlignment = Alignment.Center,
+                .fillMaxWidth()
+                .selectable(
+                    selected = selected,
+                    enabled = server.unsupportedReason == null,
+                    role = Role.RadioButton,
+                    onClick = onClick,
+                )
+                .semantics { contentDescription = rowDescription }
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = com.veyra.vpn.domain.model.CountryDetect.flagEmoji(server.countryCode)
-                    .ifBlank { "\uD83C\uDFAF" },
-                style = MaterialTheme.typography.titleMedium,
-            )
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = server.name,
-                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = when {
-                    server.unsupportedReason != null -> stringResource(R.string.servers_unsupported)
-                    else -> CountryDetect.countryName(server.countryCode) + " · " + server.protocol.name
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = if (server.isHealthy) colors.textMuted else colors.danger,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Column(horizontalAlignment = Alignment.End) {
-            LatencyChip(latencyMs = server.latencyMs)
-            if (selected) {
-                Spacer(Modifier.height(4.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(3.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Check,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(12.dp),
-                    )
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .neuRaised(cornerRadius = 12.dp, elevation = 3.5.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                val flag = CountryDetect.flagEmoji(server.countryCode)
+                if (flag.isNotBlank()) {
                     Text(
-                        text = stringResource(R.string.servers_selected),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
+                        text = flag,
+                        style = MaterialTheme.typography.titleMedium,
                     )
+                } else {
+                    Icon(
+                        imageVector = Icons.Rounded.Dns,
+                        contentDescription = null,
+                        tint = colors.textSecondary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = server.name,
+                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = when {
+                        server.unsupportedReason != null -> stringResource(R.string.servers_unsupported)
+                        else -> CountryDetect.countryName(server.countryCode) + " · " + server.protocol.name
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (server.isHealthy) colors.textMuted else colors.danger,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (isTesting && server.latencyMs == null) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp,
+                    color = AccentIdle,
+                )
+            } else {
+                Column(horizontalAlignment = Alignment.End) {
+                    LatencyChip(latencyMs = server.latencyMs)
+                    if (selected) {
+                        Spacer(Modifier.height(3.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = null,
+                                tint = AccentIdle,
+                                modifier = Modifier.size(13.dp),
+                            )
+                            Text(
+                                text = stringResource(R.string.servers_selected),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = AccentIdle,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -954,23 +1061,22 @@ private fun SelectionIndicator(selected: Boolean) {
     if (selected) {
         Box(
             modifier = Modifier
-                .size(22.dp)
-                .background(MaterialTheme.colorScheme.primary, CircleShape),
+                .size(24.dp)
+                .background(AccentIdle, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = Icons.Rounded.Check,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimary,
+                tint = Color.White,
                 modifier = Modifier.size(14.dp),
             )
         }
     } else {
         Box(
             modifier = Modifier
-                .size(22.dp)
-                .clip(CircleShape)
-                .background(VeyraTheme.colors.cardElevated),
+                .size(24.dp)
+                .neuInsetCircle(depth = 3.dp),
         )
     }
 }

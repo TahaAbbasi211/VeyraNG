@@ -93,7 +93,9 @@ fun ScreenHeader(
                 }
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.headlineLarge,
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                    ),
                     color = VeyraTheme.colors.textPrimary,
                 )
             }

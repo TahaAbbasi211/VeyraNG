@@ -8,26 +8,24 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -55,7 +53,7 @@ fun SettingsSectionLabel(
 ) {
     SectionHeader(
         text = text,
-        modifier = modifier.padding(start = 4.dp, bottom = 8.dp),
+        modifier = modifier.padding(start = 4.dp, bottom = 6.dp),
     )
 }
 
@@ -89,7 +87,7 @@ fun SettingsRow(
     }
     val base = modifier
         .fillMaxWidth()
-        .heightIn(min = 58.dp)
+        .heightIn(min = 60.dp)
     val clickable = if (onClick != null) {
         base.then(Modifier.clickableMinTouch(onClick))
     } else {
@@ -98,22 +96,10 @@ fun SettingsRow(
     Row(
         modifier = clickable.padding(horizontal = 16.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         if (icon != null) {
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .background(iconTint.copy(alpha = 0.11f), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
+            NeuIconBadge(icon = icon, tint = iconTint)
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -156,7 +142,7 @@ fun SettingsSwitchRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 58.dp)
+            .heightIn(min = 60.dp)
             .toggleable(
                 value = checked,
                 enabled = enabled,
@@ -165,22 +151,10 @@ fun SettingsSwitchRow(
             )
             .padding(horizontal = 16.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         if (icon != null) {
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.11f), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
+            NeuIconBadge(icon = icon, tint = MaterialTheme.colorScheme.primary)
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -197,17 +171,30 @@ fun SettingsSwitchRow(
                 )
             }
         }
-        Switch(
+        NeumorphicSwitch(
             checked = checked,
             onCheckedChange = null,
             enabled = enabled,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                checkedTrackColor = MaterialTheme.colorScheme.primary,
-                uncheckedThumbColor = VeyraTheme.colors.textMuted,
-                uncheckedTrackColor = VeyraTheme.colors.cardElevated,
-                uncheckedBorderColor = VeyraTheme.colors.cardBorder,
-            ),
+        )
+    }
+}
+
+@Composable
+private fun NeuIconBadge(
+    icon: ImageVector,
+    tint: Color,
+) {
+    Box(
+        modifier = Modifier
+            .size(38.dp)
+            .neuRaised(cornerRadius = 12.dp, elevation = 4.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(19.dp),
         )
     }
 }
@@ -244,7 +231,7 @@ fun SettingsChoiceRow(
                 Box(
                     modifier = Modifier
                         .size(22.dp)
-                        .background(VeyraTheme.colors.cardElevated, CircleShape),
+                        .neuInsetCircle(depth = 3.dp),
                 )
             }
         },
@@ -276,7 +263,8 @@ fun InfoBanner(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(tone.copy(alpha = 0.07f), androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+            .neuInset(cornerRadius = 16.dp, depth = 3.5.dp, surfaceColor = tone.copy(alpha = 0.08f))
+            .clip(RoundedCornerShape(16.dp))
             .padding(14.dp),
         horizontalArrangement = Arrangement.spacedBy(9.dp),
         verticalAlignment = Alignment.Top,

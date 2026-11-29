@@ -18,6 +18,18 @@
     <string name="services_time_left">Time left</string>
     <string name="services_ends">Ends</string>
     <string name="services_title">My services</string>
+    <string name="services_default_title">Active plan</string>
+    <string name="services_used_of">Used: %1$s of %2$s</string>
+    <string name="services_unlimited">Unlimited</string>
+    <string name="services_in_use">In use</string>
+    <string name="services_expired">Expired</string>
+    <string name="services_refresh_btn">Refresh</string>
+    <string name="services_servers_btn">Servers</string>
+    <string name="services_days_left">%1$d days</string>
+    <plurals name="services_server_count">
+        <item quantity="one">%1$d server</item>
+        <item quantity="other">%1$d servers</item>
+    </plurals>
     <string name="cd_open_account">Open account</string>
     <string name="cd_back">Go back</string>
     <string name="cd_search">Search</string>
@@ -34,14 +46,15 @@
     <string name="home_eyebrow">YOUR PRIVATE NETWORK</string>
     <string name="home_state_disconnected">Not connected</string>
     <string name="home_state_connecting">Connecting</string>
-    <string name="home_state_connected">Protected</string>
+    <string name="home_state_connected">Connected</string>
     <string name="home_state_disconnecting">Disconnecting</string>
     <string name="home_state_error">Connection issue</string>
-    <string name="home_subtitle_disconnected">Your connection is ready when you are.</string>
+    <string name="home_subtitle_disconnected">Your internet is not protected right now</string>
     <string name="home_subtitle_connecting">Finding a fast, private route…</string>
     <string name="home_subtitle_connected">Your traffic is encrypted end to end.</string>
     <string name="home_subtitle_disconnecting">Closing the secure tunnel…</string>
     <string name="home_subtitle_error">Something interrupted the connection.</string>
+    <string name="home_connect_card_hint">To connect, tap the button below or this card</string>
     <string name="home_connect">Connect</string>
     <string name="home_disconnect">Disconnect</string>
     <string name="home_connect_hint">Tap to protect</string>
@@ -61,27 +74,41 @@
     <string name="home_expires_unknown">No expiry provided</string>
     <string name="home_expires_days">expires in %1$d d</string>
     <string name="home_route_line">Route: %1$s &gt; Auto-select</string>
-    <string name="home_session">Session</string>
-    <string name="home_ip_now">Your IP now: %1$s</string>
-    <string name="home_ip_now_unknown">Your IP now: unknown</string>
-    <string name="home_servers_ready">ready</string>
+    <string name="home_route_pair">Route: %1$s &gt; %2$s</string>
+    <string name="home_route_auto_label">Auto-select</string>
+    <string name="home_session">Time</string>
+    <string name="home_ip_now">Your IP now: </string>
+    <string name="home_current_ip">Current IP: %1$s</string>
+    <string name="home_ip_now_unknown">Current IP: unknown</string>
+    <string name="home_servers_ready">%1$d servers ready</string>
+    <plurals name="home_servers_ready_plural">
+        <item quantity="one">%1$d server ready</item>
+        <item quantity="other">%1$d servers ready</item>
+    </plurals>
     <string name="home_ping">Ping</string>
     <string name="home_data_used">Data used</string>
     <string name="home_protected_for">Protected for %1$s</string>
+    <string name="home_left_short">%1$s left</string>
+    <string name="home_no_subscription_title">No subscription added</string>
+    <string name="home_no_subscription_sub">Tap to add a subscription or server</string>
     <string name="home_auto_badge">AUTO</string>
     <string name="home_speed_chart_description">Live download speed trend</string>
 
     <!-- Servers -->
     <string name="servers_title">Servers</string>
+    <string name="servers_choose_title">Choose a server</string>
     <string name="servers_subtitle">Choose where your traffic exits.</string>
-    <string name="servers_search_hint">Search country or server</string>
+    <string name="servers_search_hint">Search countries</string>
     <string name="servers_recommended">Recommended</string>
-    <string name="servers_auto_title">Auto (best)</string>
-    <string name="servers_auto_subtitle">Smart routing picks the lowest-latency healthy server.</string>
+    <string name="servers_auto_title">Auto-select</string>
+    <string name="servers_auto_subtitle">Finds the fastest server for you</string>
     <string name="servers_auto_badge">SMART</string>
     <string name="servers_test_all">Test all</string>
     <string name="servers_testing">Testing…</string>
     <string name="servers_testing_wait">Checking every server. This can take a few seconds.</string>
+    <string name="servers_last_test_now">Last test: just now</string>
+    <string name="servers_failover_hint">If a server doesn\'t answer, the app tries the next one by itself.</string>
+    <string name="servers_manage_subscription">Subscription link</string>
     <string name="servers_empty_title">No servers found</string>
     <string name="servers_empty_subtitle">Try a different search.</string>
     <plurals name="servers_count">
@@ -295,6 +322,10 @@
     <string name="servers_subscription_update">Update subscription</string>
     <string name="servers_subscription_note">HTTPS only. Links are stored on this device and never shown in logs.</string>
     <string name="settings_subscription_active">%1$d servers stored on this device</string>
+    <plurals name="settings_subscription_active_plural">
+        <item quantity="one">%1$d server stored on this device</item>
+        <item quantity="other">%1$d servers stored on this device</item>
+    </plurals>
     <string name="settings_subscription_none">No subscription imported</string>
     <string name="servers_subscription_empty">Enter a subscription URL first.</string>
     <string name="servers_subscription_clear">Clear</string>

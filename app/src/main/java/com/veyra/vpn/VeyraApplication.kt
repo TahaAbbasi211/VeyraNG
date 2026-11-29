@@ -10,6 +10,7 @@ import org.koin.core.logger.Level
 class VeyraApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        com.veyra.vpn.ui.home.GlobeMask.load(this)
         startKoin {
             androidLogger(if (BuildConfig.DEBUG) Level.ERROR else Level.NONE)
             androidContext(this@VeyraApplication)

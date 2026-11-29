@@ -55,6 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -157,8 +158,8 @@ fun SettingsScreen(
             contentPadding = androidx.compose.foundation.layout.PaddingValues(
                 start = Dimens.ScreenPadding,
                 end = Dimens.ScreenPadding,
-                top = 8.dp,
-                bottom = 30.dp,
+                top = 10.dp,
+                bottom = 132.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -227,7 +228,14 @@ fun SettingsScreen(
                     SettingsRow(
                         title = stringResource(R.string.settings_subscription_status),
                         subtitle = if (hasSubscription) {
-                            stringResource(R.string.settings_subscription_active, serverCount)
+                            localizeDigits(
+                                pluralStringResource(
+                                    R.plurals.settings_subscription_active_plural,
+                                    serverCount,
+                                    serverCount,
+                                ),
+                                persianDigits,
+                            )
                         } else {
                             stringResource(R.string.settings_subscription_none)
                         },
@@ -401,6 +409,7 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
                         color = colors.textMuted.copy(alpha = 0.7f),
                     )
+                    Spacer(Modifier.navigationBarsPadding())
                 }
             }
         }

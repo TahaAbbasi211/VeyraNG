@@ -35,7 +35,7 @@ fun VeyraNavHost(
         composable(Routes.HOME) {
             HomeScreen(
                 onOpenServers = { onNavigateTopLevel(Routes.SERVERS) },
-                onOpenAccount = { navController.navigate(Routes.ACCOUNT) },
+                onOpenAccount = { onNavigateTopLevel(Routes.ACCOUNT) },
             )
         }
         composable(Routes.SERVERS) {
@@ -52,7 +52,7 @@ fun VeyraNavHost(
         }
         composable(Routes.SETTINGS) {
             SettingsScreen(
-                onOpenAccount = { navController.navigate(Routes.ACCOUNT) },
+                onOpenAccount = { onNavigateTopLevel(Routes.ACCOUNT) },
                 onOpenLogs = { navController.navigate(Routes.LOGS) },
                 onOpenAbout = { navController.navigate(Routes.ABOUT) },
                 onOpenSplitTunnel = { navController.navigate(Routes.SPLIT_TUNNEL) },
@@ -62,7 +62,10 @@ fun VeyraNavHost(
             LogsScreen(onBack = { navController.popBackStack() })
         }
         composable(Routes.ACCOUNT) {
-            AccountScreen(onBack = { navController.popBackStack() })
+            AccountScreen(
+                onBack = { navController.popBackStack() },
+                onOpenServers = { onNavigateTopLevel(Routes.SERVERS) },
+            )
         }
         composable(Routes.ABOUT) {
             AboutScreen(onBack = { navController.popBackStack() })

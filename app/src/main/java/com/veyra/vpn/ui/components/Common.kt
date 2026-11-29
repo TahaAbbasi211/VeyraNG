@@ -1,9 +1,7 @@
 package com.veyra.vpn.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,33 +17,36 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.veyra.vpn.ui.theme.AccentIdle
+import com.veyra.vpn.ui.theme.AccentIdleDeep
 import com.veyra.vpn.ui.theme.Dimens
 import com.veyra.vpn.ui.theme.VeyraTheme
 
@@ -53,11 +54,15 @@ import com.veyra.vpn.ui.theme.VeyraTheme
 fun VeyraCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    containerColor: Color = VeyraTheme.colors.card,
+    containerColor: Color? = null,
+    cornerRadius: Dp = Dimens.CardRadius,
+    elevation: Dp = 8.dp,
+    borderColor: Color? = null,
+    borderWidth: Dp = 1.5.dp,
     contentPadding: PaddingValues = PaddingValues(Dimens.CardPadding),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val shape = RoundedCornerShape(Dimens.CardRadius)
+    val shape = RoundedCornerShape(cornerRadius)
     val clickModifier = if (onClick != null) {
         Modifier.clickable(role = Role.Button, onClick = onClick)
     } else {
@@ -66,9 +71,14 @@ fun VeyraCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .neuRaised(
+                cornerRadius = cornerRadius,
+                elevation = elevation,
+                surfaceColor = containerColor,
+                borderColor = borderColor,
+                borderWidth = borderWidth,
+            )
             .clip(shape)
-            .background(containerColor)
-            .border(1.dp, VeyraTheme.colors.cardBorder, shape)
             .then(clickModifier)
             .padding(contentPadding),
         content = content,
@@ -84,37 +94,67 @@ fun PrimaryButton(
     loading: Boolean = false,
     leading: (@Composable () -> Unit)? = null,
 ) {
-    Button(
-        onClick = onClick,
+    val shape = RoundedCornerShape(18.dp)
+    val interactive = enabled && !loading
+    val gradient = if (interactive) {
+        Brush.horizontalGradient(listOf(AccentIdle, AccentIdleDeep))
+    } else {
+        Brush.horizontalGradient(
+            listOf(
+                AccentIdle.copy(alpha = 0.42f),
+                AccentIdleDeep.copy(alpha = 0.42f),
+            ),
+        )
+    }
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(Dimens.ButtonHeight),
-        enabled = enabled && !loading,
-        shape = RoundedCornerShape(18.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.38f),
-            disabledContentColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.6f),
-        ),
-        contentPadding = PaddingValues(horizontal = 20.dp),
-    ) {
-        if (loading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(18.dp),
-                strokeWidth = 2.dp,
-                color = MaterialTheme.colorScheme.onPrimary,
+            .height(Dimens.ButtonHeight)
+            .then(
+                if (interactive) {
+                    Modifier.neuRaised(
+                        cornerRadius = 18.dp,
+                        elevation = 5.dp,
+                        lightShadowAlpha = 0.65f,
+                        darkShadowAlpha = 0.75f,
+                        surfaceColor = AccentIdle,
+                    )
+                } else {
+                    Modifier
+                },
             )
-            Spacer(Modifier.width(10.dp))
-        } else if (leading != null) {
-            leading()
-            Spacer(Modifier.width(10.dp))
+            .clip(shape)
+            .background(gradient)
+            .clickable(
+                enabled = interactive,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(horizontal = 20.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            if (loading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp,
+                    color = Color.White,
+                )
+                Spacer(Modifier.width(10.dp))
+            } else if (leading != null) {
+                leading()
+                Spacer(Modifier.width(10.dp))
+            }
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelLarge,
+                color = Color.White.copy(alpha = if (interactive) 1f else 0.75f),
+                fontWeight = FontWeight.SemiBold,
+            )
         }
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-        )
     }
 }
 
@@ -126,13 +166,24 @@ fun SoftButton(
     enabled: Boolean = true,
     leading: (@Composable () -> Unit)? = null,
 ) {
-    Surface(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier.heightIn(min = 40.dp),
-        shape = RoundedCornerShape(14.dp),
-        color = VeyraTheme.colors.cardElevated,
-        border = androidx.compose.foundation.BorderStroke(1.dp, VeyraTheme.colors.cardBorder),
+    val shape = RoundedCornerShape(16.dp)
+    Box(
+        modifier = modifier
+            .heightIn(min = 42.dp)
+            .neuRaised(
+                cornerRadius = 16.dp,
+                elevation = 5.dp,
+                lightShadowAlpha = if (enabled) 1f else 0.5f,
+                darkShadowAlpha = if (enabled) 0.9f else 0.4f,
+            )
+            .clip(shape)
+            .clickable(
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .alpha(if (enabled) 1f else 0.55f),
+        contentAlignment = Alignment.Center,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -159,24 +210,26 @@ fun IconCircleButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     size: Dp = 44.dp,
-    containerColor: Color = VeyraTheme.colors.card,
+    containerColor: Color? = null,
     contentColor: Color = VeyraTheme.colors.textPrimary,
 ) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier.size(size),
-        shape = CircleShape,
-        color = containerColor,
-        border = androidx.compose.foundation.BorderStroke(1.dp, VeyraTheme.colors.cardBorder),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                tint = contentColor,
-                modifier = Modifier.size(20.dp),
+    Box(
+        modifier = modifier
+            .size(size)
+            .neuRaisedCircle(
+                elevation = 6.dp,
+                surfaceColor = containerColor,
             )
-        }
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = contentColor,
+            modifier = Modifier.size(20.dp),
+        )
     }
 }
 
@@ -185,7 +238,7 @@ fun StatusPill(
     text: String,
     color: Color,
     modifier: Modifier = Modifier,
-    background: Color = color.copy(alpha = 0.12f),
+    background: Color = color.copy(alpha = 0.14f),
     dot: Boolean = true,
 ) {
     Surface(
@@ -194,9 +247,9 @@ fun StatusPill(
         color = background,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             if (dot) {
                 Box(
@@ -228,11 +281,11 @@ fun SectionHeader(
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelMedium.copy(
-                letterSpacing = 1.1.sp,
-                fontSize = 11.sp,
+            style = MaterialTheme.typography.titleSmall.copy(
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
             ),
-            color = VeyraTheme.colors.textMuted,
+            color = VeyraTheme.colors.textSecondary,
         )
         trailing?.invoke()
     }
@@ -247,55 +300,59 @@ fun VeyraSearchField(
     clearContentDescription: String,
     modifier: Modifier = Modifier,
 ) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
+    val colors = VeyraTheme.colors
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 52.dp),
-        placeholder = {
-            Text(
-                text = placeholder,
-                style = MaterialTheme.typography.bodyMedium,
-                color = VeyraTheme.colors.textMuted,
-            )
-        },
-        leadingIcon = {
-            Icon(
-                imageVector = Icons.Rounded.Search,
-                contentDescription = searchContentDescription,
-                tint = VeyraTheme.colors.textMuted,
-                modifier = Modifier.size(20.dp),
-            )
-        },
-        trailingIcon = if (value.isNotEmpty()) {
-            {
-                IconButton(onClick = { onValueChange("") }) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = clearContentDescription,
-                        tint = VeyraTheme.colors.textSecondary,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
+            .heightIn(min = 52.dp)
+            .neuInset(cornerRadius = 20.dp, depth = 5.dp)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Search,
+            contentDescription = searchContentDescription,
+            tint = colors.textMuted,
+            modifier = Modifier.size(20.dp),
+        )
+        Box(
+            modifier = Modifier.weight(1f),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            if (value.isEmpty()) {
+                Text(
+                    text = placeholder,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.textMuted,
+                )
             }
-        } else {
-            null
-        },
-        singleLine = true,
-        shape = RoundedCornerShape(18.dp),
-        textStyle = MaterialTheme.typography.bodyMedium,
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = VeyraTheme.colors.card,
-            unfocusedContainerColor = VeyraTheme.colors.card,
-            focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
-            unfocusedBorderColor = VeyraTheme.colors.cardBorder,
-            cursorColor = MaterialTheme.colorScheme.primary,
-            focusedTextColor = VeyraTheme.colors.textPrimary,
-            unfocusedTextColor = VeyraTheme.colors.textPrimary,
-        ),
-    )
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { contentDescription = placeholder },
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.textPrimary),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            )
+        }
+        if (value.isNotEmpty()) {
+            IconButton(
+                onClick = { onValueChange("") },
+                modifier = Modifier.size(32.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = clearContentDescription,
+                    tint = colors.textSecondary,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -308,13 +365,13 @@ fun EmptyState(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 48.dp),
+            .padding(vertical = 44.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
             modifier = Modifier
-                .size(64.dp)
-                .background(VeyraTheme.colors.cardElevated, CircleShape),
+                .size(66.dp)
+                .neuInsetCircle(depth = 5.dp),
             contentAlignment = Alignment.Center,
         ) {
             Icon(

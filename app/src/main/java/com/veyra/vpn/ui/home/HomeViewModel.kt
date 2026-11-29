@@ -30,6 +30,7 @@ data class HomeUiState(
     val errorCategory: VpnErrorCategory = VpnErrorCategory.OTHER,
     val connectedAtMillis: Long? = null,
     val serversReady: Int = 0,
+    val sessionBytes: Long = 0,
 )
 
 class HomeViewModel(
@@ -38,6 +39,7 @@ class HomeViewModel(
 ) : ViewModel() {
 
     private val speedHistory = MutableStateFlow(List(28) { 0f })
+    private val sessionBytes = MutableStateFlow(0L)
 
     private data class BaseState(
         val connection: VpnConnection,
@@ -45,7 +47,6 @@ class HomeViewModel(
         val isAuto: Boolean,
         val info: SubscriptionInfo?,
         val serversReady: Int,
-        val history: List<Float>,
     )
 
     private val baseState = combine(
@@ -54,45 +55,41 @@ class HomeViewModel(
         vpnController.connection,
         serverRepository.subscriptionInfo,
         serverRepository.servers,
-        speedHistory,
-    ) { values ->
-        val selectedServer = values[0] as com.veyra.vpn.domain.model.Server?
-        val isAuto = values[1] as Boolean
-        val connection = values[2] as com.veyra.vpn.domain.model.VpnConnection
-        val info = values[3] as com.veyra.vpn.domain.model.SubscriptionInfo?
-        val servers = values[4] as List<com.veyra.vpn.domain.model.Server>
-        val history = values[5] as List<Float>
+    ) { selectedServer, isAuto, connection, info, servers ->
         BaseState(
             connection = connection,
             server = connection.server ?: selectedServer,
             isAuto = isAuto,
             info = info,
             serversReady = servers.count { it.unsupportedReason == null },
-            history = history,
         )
     }
 
-    val state: StateFlow<HomeUiState> = baseState
-        .combine(speedHistory) { base, history ->
-            HomeUiState(
-                phase = base.connection.phase,
-                server = base.server,
-                isAuto = base.isAuto,
-                latencyMs = base.server?.latencyMs,
-                traffic = base.info,
-                downloadBytesPerSecond = base.connection.downloadBytesPerSecond,
-                uploadBytesPerSecond = base.connection.uploadBytesPerSecond,
-                speedHistory = history,
-                errorMessage = base.connection.errorMessage,
-                errorCategory = base.connection.errorCategory,
-                connectedAtMillis = base.connection.connectedAtMillis,
-            )
-        }
-        .stateIn(
-            viewModelScope,
-            SharingStarted.WhileSubscribed(5_000),
-            HomeUiState(),
+    val state: StateFlow<HomeUiState> = combine(
+        baseState,
+        speedHistory,
+        sessionBytes,
+    ) { base, history, bytes ->
+        HomeUiState(
+            phase = base.connection.phase,
+            server = base.server,
+            isAuto = base.isAuto,
+            latencyMs = base.server?.latencyMs,
+            traffic = base.info,
+            downloadBytesPerSecond = base.connection.downloadBytesPerSecond,
+            uploadBytesPerSecond = base.connection.uploadBytesPerSecond,
+            speedHistory = history,
+            errorMessage = base.connection.errorMessage,
+            errorCategory = base.connection.errorCategory,
+            connectedAtMillis = base.connection.connectedAtMillis,
+            serversReady = base.serversReady,
+            sessionBytes = bytes,
         )
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5_000),
+        HomeUiState(),
+    )
 
     init {
         viewModelScope.launch {
@@ -100,8 +97,11 @@ class HomeViewModel(
                 when (connection.phase) {
                     VpnPhase.CONNECTING -> {
                         speedHistory.value = List(28) { 0f }
+                        sessionBytes.value = 0L
                     }
                     VpnPhase.CONNECTED -> {
+                        val tick = connection.downloadBytesPerSecond + connection.uploadBytesPerSecond
+                        if (tick > 0) sessionBytes.value += tick
                         val normalized = (connection.downloadBytesPerSecond / 9_500_000f)
                             .coerceIn(0.05f, 1f)
                         speedHistory.update { current -> (current + normalized).takeLast(28) }

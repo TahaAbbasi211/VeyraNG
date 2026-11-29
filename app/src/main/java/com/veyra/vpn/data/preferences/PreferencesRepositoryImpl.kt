@@ -96,9 +96,9 @@ class PreferencesRepositoryImpl(
 }
 
 private fun String?.toThemeMode(): ThemeMode = when (this) {
-    ThemeMode.LIGHT.name -> ThemeMode.LIGHT
+    ThemeMode.DARK.name -> ThemeMode.DARK
     ThemeMode.SYSTEM.name -> ThemeMode.SYSTEM
-    else -> ThemeMode.DARK
+    else -> ThemeMode.LIGHT
 }
 
 private fun String?.toDnsMode(): DnsMode = when (this) {

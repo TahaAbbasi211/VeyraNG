@@ -1,5 +1,9 @@
 package com.veyra.vpn.domain.model
 
+import com.veyra.vpn.ui.home.GlobeMask
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -80,5 +84,54 @@ class GlobeAndCountryTest {
             val (x, y) = GlobeGeometry.project(lat, lon, 20.0, 10.0)
             assertTrue("x=$x y=$y outside sphere", x * x + y * y <= 1.0 + 1e-9)
         }
+    }
+
+    // ---------- 3D GlobeMask projection & highlight ----------
+
+    @Test
+    fun `3d rotation matches orthographic projection and visibility`() {
+        val centerLat = 35.0
+        val centerLon = 22.0
+        val cosLon = cos(Math.toRadians(centerLon)).toFloat()
+        val sinLon = sin(Math.toRadians(centerLon)).toFloat()
+        val cosLat = cos(Math.toRadians(centerLat)).toFloat()
+        val sinLat = sin(Math.toRadians(centerLat)).toFloat()
+
+        val testPoints = listOf(
+            60.1 to 15.0,
+            51.1 to 10.4,
+            39.8 to -98.6,
+            -25.3 to 133.8,
+            -35.0 to -158.0,
+        )
+        testPoints.forEach { (lat, lon) ->
+            val v = GlobeMask.countryUnitVector(lat, lon)
+            val lenSq = v[0] * v[0] + v[1] * v[1] + v[2] * v[2]
+            assertEquals(1.0f, lenSq, 1e-4f)
+
+            val rotated = GlobeMask.rotatePoint(v[0], v[1], v[2], cosLon, sinLon, cosLat, sinLat)
+            val (gx, gy) = GlobeGeometry.project(lat, lon, centerLat, centerLon)
+            val gVis = GlobeGeometry.isVisible(lat, lon, centerLat, centerLon)
+
+            assertEquals(gx.toFloat(), rotated[0], 1e-4f)
+            assertEquals(gy.toFloat(), rotated[1], 1e-4f)
+            assertEquals(gVis, rotated[2] > 0f)
+        }
+    }
+
+    @Test
+    fun `3d dot cloud contains unit vectors and highlights Sweden`() {
+        val cloud = GlobeMask.dotCloud()
+        assertTrue(cloud.count > 200)
+        val seVec = GlobeMask.countryUnitVector(60.1, 15.0)
+        val highlightCos = cos(Math.toRadians(5.2)).toFloat()
+        var swedenHits = 0
+        for (i in 0 until cloud.count) {
+            val lenSq = cloud.x[i] * cloud.x[i] + cloud.y[i] * cloud.y[i] + cloud.z[i] * cloud.z[i]
+            assertTrue("Non-unit dot lenSq=$lenSq", abs(lenSq - 1f) < 1e-3f)
+            val dot = cloud.x[i] * seVec[0] + cloud.y[i] * seVec[1] + cloud.z[i] * seVec[2]
+            if (dot >= highlightCos) swedenHits++
+        }
+        assertTrue("Expected highlighted dots around Sweden, found $swedenHits", swedenHits > 0)
     }
 }

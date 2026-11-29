@@ -85,4 +85,9 @@ class ModelsTest {
     fun bestServer_isNullForEmptyList() {
         assertNull(ServerSelector.bestServer(emptyList()))
     }
+
+    @Test
+    fun defaultPreferences_usesLightTheme() {
+        assertEquals(ThemeMode.LIGHT, AppPreferences().theme)
+    }
 }
