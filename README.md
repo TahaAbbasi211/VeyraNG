@@ -4,6 +4,20 @@ Veyra is a private-community Android VPN client for V2Ray/Xray subscriptions. Ko
 Jetpack Compose + Material 3, a real Android `VpnService`, and a vendored Xray-core engine
 (AndroidLibXrayLite). No analytics, no advertising, no tracking SDKs.
 
+## Download (`v0.1`)
+
+Download the latest signed APK from **[GitHub Releases](https://github.com/TahaAbbasi211/VeyraNG/releases/latest)**:
+
+- **`Veyra-v0.1-arm64-v8a.apk`** — recommended for most modern Android phones (64-bit ARM)
+- **`Veyra-v0.1-armeabi-v7a.apk`** — older 32-bit ARM devices
+- **`Veyra-v0.1-x86_64.apk`** / **`Veyra-v0.1-x86.apk`** — emulators and x86 tablets
+
+## Screenshots
+
+| Home (Disconnected) | Home (Connected) | Servers | Services | Settings |
+| :---: | :---: | :---: | :---: | :---: |
+| ![Home Disconnected](docs/screenshots/after/01-home-disconnected.png) | ![Home Connected](docs/screenshots/after/02-home-connected.png) | ![Servers](docs/screenshots/after/03-servers.png) | ![Services](docs/screenshots/after/04-services.png) | ![Settings](docs/screenshots/after/05-settings.png) |
+
 > **Status:** the engine path (subscription → parse → persist → TUN → Xray → connect /
 > disconnect), latency testing, per-app proxy, custom DNS, IPv6 routing, LAN bypass,
 > auto-connect and system Always-on support are real and wired to the service. The old
@@ -15,6 +29,11 @@ Jetpack Compose + Material 3, a real Android `VpnService`, and a vendored Xray-c
 
 ## What Veyra does
 
+- **Light neumorphic UI & 3D spinning dotted globe.** Soft-UI light theme (with an optional
+  dark neumorphic theme), interactive 60 FPS spinning 3D dotted world map that focuses and
+  highlights your selected server's country, floating bottom dock with a center power dial,
+  dedicated **Services** quota dashboard, **Quick Settings tile** in Android's notification
+  shade, and full English / Persian (`فارسی`, RTL + Persian digits) support.
 - **Xray-core on Android.** The app bundles `app/libs/libv2ray.aar` (AndroidLibXrayLite
   **v26.11.26**, GNU LGPL-3.0 — byte-identical to the upstream release asset, see `NOTICE.md`)
   and starts it from a real foreground `VpnService`.
@@ -147,11 +166,11 @@ entry points are kept by the AAR's consumer rules and `app/proguard-rules.pro`. 
 
 ## First run
 
-1. Enter `VEYRA-2026` on the activation screen (local preview code; spaces/dashes ignored).
-2. Servers → paste your provider's `https://` subscription URL → **Import subscription**.
-3. Tap **Test all** for real latencies, pick a server or leave Auto on.
-4. Home → big button → allow the Android VPN prompt.
-5. Settings → tune per-app proxy / DNS / IPv6 / LAN bypass (applied on the next connect).
+1. Open Veyra (it opens straight to **Home**).
+2. **Servers** → tap `+` → **Subscription link** (or paste directly if empty) → paste your provider's `https://` subscription URL → **Import subscription**.
+3. Tap the refresh icon on **Servers** for real latencies, pick a server or leave **Auto-select** on.
+4. **Home** → tap the status card or center power button → allow the Android VPN prompt.
+5. **Services** → track remaining quota, expiry, and subscription details; **Settings** → tune per-app proxy / DNS / IPv6 / LAN bypass / Theme / Language (or add the Quick Settings tile).
 
 ## Security and privacy notes
 
