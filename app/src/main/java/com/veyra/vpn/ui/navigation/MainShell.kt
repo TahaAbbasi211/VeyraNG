@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,7 +28,10 @@ import com.veyra.vpn.ui.components.VeyraBottomBar
 import com.veyra.vpn.ui.theme.VeyraTheme
 
 @Composable
-fun MainShell(homeViewModel: com.veyra.vpn.ui.home.HomeViewModel = org.koin.compose.viewmodel.koinViewModel()) {
+fun MainShell(
+    homeNavTick: Int = 0,
+    homeViewModel: com.veyra.vpn.ui.home.HomeViewModel = org.koin.compose.viewmodel.koinViewModel(),
+) {
     val navController = rememberNavController()
     val powerConnection by homeViewModel.vpnController.connection.collectAsStateWithLifecycle()
     val powerToggle = { homeViewModel.toggleConnection() }
@@ -43,6 +47,15 @@ fun MainShell(homeViewModel: com.veyra.vpn.ui.home.HomeViewModel = org.koin.comp
             }
             launchSingleTop = true
             restoreState = true
+        }
+    }
+
+    LaunchedEffect(homeNavTick) {
+        if (homeNavTick > 0) {
+            navController.popBackStack(Routes.HOME, inclusive = false)
+            if (navController.currentDestination?.route != Routes.HOME) {
+                navigateTopLevel(Routes.HOME)
+            }
         }
     }
 

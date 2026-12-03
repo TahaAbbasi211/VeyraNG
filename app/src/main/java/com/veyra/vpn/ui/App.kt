@@ -14,7 +14,10 @@ import com.veyra.vpn.ui.theme.VeyraTheme
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun VeyraApp(viewModel: AppViewModel = koinViewModel()) {
+fun VeyraApp(
+    homeNavTick: Int = 0,
+    viewModel: AppViewModel = koinViewModel(),
+) {
     val preferences by viewModel.preferences.collectAsStateWithLifecycle()
 
     VeyraTheme(themeMode = preferences.theme) {
@@ -24,7 +27,7 @@ fun VeyraApp(viewModel: AppViewModel = koinViewModel()) {
                     .fillMaxSize()
                     .background(VeyraTheme.colors.canvas),
             ) {
-                MainShell()
+                MainShell(homeNavTick = homeNavTick)
             }
         }
     }

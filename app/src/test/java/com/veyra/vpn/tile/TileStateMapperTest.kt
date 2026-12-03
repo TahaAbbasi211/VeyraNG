@@ -1,7 +1,10 @@
 package com.veyra.vpn.tile
 
+import com.veyra.vpn.MainActivity
 import com.veyra.vpn.domain.model.VpnPhase
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TileStateMapperTest {
@@ -37,5 +40,12 @@ class TileStateMapperTest {
         assertEquals(Subtitle.NO_SERVER, tile.subtitle)
         val named = TileStateMapper.map(VpnPhase.DISCONNECTED, true, "FakeNode")
         assertEquals(Subtitle.SERVER_NAME, named.subtitle)
+    }
+
+    @Test
+    fun qs_tile_preferences_action_routes_to_home() {
+        assertTrue(MainActivity.isQsTilePreferencesAction("android.service.quicksettings.action.QS_TILE_PREFERENCES"))
+        assertFalse(MainActivity.isQsTilePreferencesAction("android.intent.action.MAIN"))
+        assertFalse(MainActivity.isQsTilePreferencesAction(null))
     }
 }
