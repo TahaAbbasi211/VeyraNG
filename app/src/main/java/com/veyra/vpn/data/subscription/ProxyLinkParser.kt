@@ -1,6 +1,6 @@
 package com.veyra.vpn.data.subscription
 
-import com.veyra.vpn.domain.model.CountryDetect
+import com.veyra.vpn.domain.model.CountryResolver
 import com.veyra.vpn.domain.model.ProxyProtocol
 import com.veyra.vpn.domain.model.Server
 import com.veyra.vpn.domain.model.ServerOrigin
@@ -75,11 +75,10 @@ object ProxyLinkParser {
         } else {
             null
         }
-        val detected = CountryDetect.fromServerName(proxy.name)
         return Server(
             id = stableId(proxy.rawLink),
             name = proxy.name,
-            countryCode = detected?.code ?: "ZZ",
+            countryCode = CountryResolver.resolveCode(proxy.name),
             city = proxy.host,
             protocol = proxy.protocol,
             latencyMs = null,
