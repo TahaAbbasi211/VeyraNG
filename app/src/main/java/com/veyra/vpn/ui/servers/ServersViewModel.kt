@@ -75,46 +75,15 @@ class ServersViewModel(
         serverRepository.isAuto,
         serverRepository.isTesting,
     ) { servers, currentQuery, selectedServer, isAuto, isTesting ->
-        val trimmed = currentQuery.trim()
-        val resolvedServers = servers.map { server ->
-            val effectiveCode = CountryResolver.effectiveCode(server.countryCode, server.name)
-            if (effectiveCode == server.countryCode) server else server.copy(countryCode = effectiveCode)
-        }
-        val filtered = if (trimmed.isEmpty()) {
-            resolvedServers
-        } else {
-            resolvedServers.filter { server ->
-                val countryName = countryDisplayName(context, server.countryCode)
-                server.name.contains(trimmed, ignoreCase = true) ||
-                    server.city.contains(trimmed, ignoreCase = true) ||
-                    server.host.contains(trimmed, ignoreCase = true) ||
-                    server.countryCode.contains(trimmed, ignoreCase = true) ||
-                    server.protocol.name.contains(trimmed, ignoreCase = true) ||
-                    countryName.contains(trimmed, ignoreCase = true) ||
-                    CountryResolver.matchesQuery(server.countryCode, trimmed)
-            }
-        }
-        val manualServers = resolvedServers.filter { it.origin == ServerOrigin.MANUAL }
-        val groups = filtered
-            .filter { it.origin == ServerOrigin.SUBSCRIPTION }
-            .groupBy { it.countryCode }
-            .map { (countryCode, countryServers) ->
-                ServerGroup(
-                    countryCode = countryCode,
-                    servers = countryServers.sortedWith(
-                        compareBy<Server> { it.latencyMs ?: Int.MAX_VALUE }.thenBy { it.name },
-                    ),
-                )
-            }
-            .sortedWith(
-                compareBy<ServerGroup> { group ->
-                    group.servers.minOfOrNull { it.latencyMs ?: Int.MAX_VALUE } ?: Int.MAX_VALUE
-                }.thenBy { it.countryCode == CountryResolver.UNKNOWN_CODE }.thenBy { it.countryCode },
-            )
+        val result = ServerSearchFilter.filter(
+            servers = servers,
+            query = currentQuery,
+            countryDisplayName = { code -> countryDisplayName(context, code) },
+        )
         BaseState(
-            groups = groups,
-            manualServers = manualServers,
-            totalCount = filtered.size,
+            groups = result.groups,
+            manualServers = result.manualServers,
+            totalCount = result.totalCount,
             totalServerCount = servers.size,
             isAuto = isAuto,
             selectedServerId = if (isAuto) null else selectedServer?.id,
@@ -258,5 +227,64 @@ class ServersViewModel(
                 is SubscriptionImportResult.Failure -> messagesChannel.send(result.message)
             }
         }
+    }
+}
+
+internal data class FilteredServersResult(
+    val groups: List<ServerGroup>,
+    val manualServers: List<Server>,
+    val totalCount: Int,
+)
+
+internal object ServerSearchFilter {
+
+    fun filter(
+        servers: List<Server>,
+        query: String,
+        countryDisplayName: (String) -> String = { code ->
+            CountryResolver.displayName(code, persian = false) ?: code
+        },
+    ): FilteredServersResult {
+        val trimmed = query.trim()
+        val resolvedServers = servers.map { server ->
+            val effectiveCode = CountryResolver.effectiveCode(server.countryCode, server.name)
+            if (effectiveCode == server.countryCode) server else server.copy(countryCode = effectiveCode)
+        }
+        val filtered = if (trimmed.isEmpty()) {
+            resolvedServers
+        } else {
+            resolvedServers.filter { server ->
+                val countryName = countryDisplayName(server.countryCode)
+                server.name.contains(trimmed, ignoreCase = true) ||
+                    server.city.contains(trimmed, ignoreCase = true) ||
+                    server.host.contains(trimmed, ignoreCase = true) ||
+                    server.countryCode.contains(trimmed, ignoreCase = true) ||
+                    server.protocol.name.contains(trimmed, ignoreCase = true) ||
+                    countryName.contains(trimmed, ignoreCase = true) ||
+                    CountryResolver.matchesQuery(server.countryCode, trimmed)
+            }
+        }
+        val manualServers = filtered.filter { it.origin == ServerOrigin.MANUAL }
+        val groups = filtered
+            .filter { it.origin == ServerOrigin.SUBSCRIPTION }
+            .groupBy { it.countryCode }
+            .map { (countryCode, countryServers) ->
+                ServerGroup(
+                    countryCode = countryCode,
+                    servers = countryServers.sortedWith(
+                        compareBy<Server> { it.latencyMs ?: Int.MAX_VALUE }.thenBy { it.name },
+                    ),
+                )
+            }
+            .sortedWith(
+                compareBy<ServerGroup> { group ->
+                    group.servers.minOfOrNull { it.latencyMs ?: Int.MAX_VALUE } ?: Int.MAX_VALUE
+                }.thenBy { it.countryCode == CountryResolver.UNKNOWN_CODE }.thenBy { it.countryCode },
+            )
+        return FilteredServersResult(
+            groups = groups,
+            manualServers = manualServers,
+            totalCount = filtered.size,
+        )
     }
 }
