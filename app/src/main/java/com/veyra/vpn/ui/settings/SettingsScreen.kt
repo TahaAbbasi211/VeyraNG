@@ -35,7 +35,6 @@ import androidx.compose.material.icons.rounded.Lan
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Tag
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.WorkspacePremium
@@ -72,7 +71,6 @@ import com.veyra.vpn.ui.common.AppLanguage
 import com.veyra.vpn.ui.common.LanguageManager
 import com.veyra.vpn.ui.common.formatNumber
 import com.veyra.vpn.ui.common.localizeDigits
-import com.veyra.vpn.ui.components.InfoBanner
 import com.veyra.vpn.ui.components.ScreenHeader
 import com.veyra.vpn.ui.components.SettingsChoiceRow
 import com.veyra.vpn.ui.components.SettingsDivider
@@ -383,14 +381,6 @@ fun SettingsScreen(
                 }
             }
 
-            item {
-                InfoBanner(
-                    text = stringResource(R.string.settings_device_bound),
-                    icon = Icons.Rounded.Shield,
-                    tone = colors.success,
-                    modifier = Modifier.padding(top = 6.dp),
-                )
-            }
             item {
                 Column(
                     modifier = Modifier
