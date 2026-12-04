@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # Captures the app's screens via adb (device must be unlocked). Usage:
-#   capture-screens.sh <outdir>   e.g. docs/screenshots/before
+#   capture-screens.sh <outdir>   e.g. docs/screenshots/after
 # Screens: home, servers, settings, account, split, logs, about.
 set -u
-A="/c/AndroidDev/sdk/platform-tools/adb.exe"
-OUT="${1:-before}"
+A="${ADB:-${ANDROID_HOME:+${ANDROID_HOME}/platform-tools/adb}}"
+A="${A:-adb}"
+OUT="${1:-after}"
 DIR="$OUT"
 mkdir -p "$DIR"
-UI="C:/Users/tahaa/AppData/Local/Temp/cap-ui.xml"
+TMP_DIR="${TMPDIR:-${TEMP:-/tmp}}"
+UI="$TMP_DIR/cap-ui.xml"
 
 shot() {
   sleep 1

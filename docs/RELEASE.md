@@ -9,8 +9,8 @@ keystore را خودت می‌سازی و مسیر و رمزها را از طر�
 اگر keystore نداری، یکی بساز (یک بار، برای همیشه نگه‌اش دار):
 
 ```powershell
-& "C:\AndroidDev\jdk21\bin\keytool.exe" -genkeypair `
-  -keystore C:\keys\veyra.jks `
+& "<path-to-jdk21>\bin\keytool.exe" -genkeypair `
+  -keystore <path-to-keystore>\veyra.jks `
   -alias veyra `
   -keyalg RSA -keysize 4096 -validity 10000
 ```
@@ -26,7 +26,7 @@ keystore را خودت می‌سازی و مسیر و رمزها را از طر�
 **الف) متغیرهای محیطی (پیشنهادی برای CI):**
 
 ```powershell
-$env:VEYRA_KEYSTORE_FILE     = "C:\keys\veyra.jks"
+$env:VEYRA_KEYSTORE_FILE     = "<path-to-keystore>\veyra.jks"
 $env:VEYRA_KEYSTORE_PASSWORD = "..."
 $env:VEYRA_KEY_ALIAS         = "veyra"
 $env:VEYRA_KEY_PASSWORD      = "..."   # اگر با رمز keystore یکی است، ست نکن (از همان استفاده می‌شود)
@@ -35,7 +35,7 @@ $env:VEYRA_KEY_PASSWORD      = "..."   # اگر با رمز keystore یکی اس
 **ب) فایل محلی `keystore.properties` در ریشهٔ پروژه (git-ignored):**
 
 ```properties
-VEYRA_KEYSTORE_FILE=C\:\\keys\\veyra.jks
+VEYRA_KEYSTORE_FILE=<path-to-keystore>\\veyra.jks
 VEYRA_KEYSTORE_PASSWORD=...
 VEYRA_KEY_ALIAS=veyra
 ```
@@ -46,8 +46,8 @@ VEYRA_KEY_ALIAS=veyra
 ## ۳) بیلد
 
 ```powershell
-cd E:\Projects\V2ray
-$env:JAVA_HOME = "C:\AndroidDev\jdk21"
+cd <path-to-VeyraNG>
+$env:JAVA_HOME = "<path-to-jdk21>"
 .\scripts\build-release.ps1
 ```
 
@@ -69,7 +69,7 @@ app-x86_64-release.apk
 ## ۴) تأیید امضا و minify
 
 ```powershell
-$apksigner = "C:\AndroidDev\sdk\build-tools\36.1.0\apksigner.bat"
+$apksigner = "<path-to-android-sdk>\build-tools\36.1.0\apksigner.bat"
 & $apksigner verify --verbose app\build\outputs\apk\release\app-arm64-v8a-release.apk
 ```
 

@@ -2,9 +2,11 @@
 # Task-1 verification with retries across re-locks: waits for unlock, then drives
 # Servers tab -> FAB -> sheet -> Manual form -> Save-disabled evidence. Screenshots kept.
 set -u
-A="/c/AndroidDev/sdk/platform-tools/adb.exe"
-EVW="C:\\Users\\tahaa\\AppData\\Local\\Temp\\veyra-t1.txt"
-UI="C:/Users/tahaa/AppData/Local/Temp/veyra-t1-ui.xml"
+A="${ADB:-${ANDROID_HOME:+${ANDROID_HOME}/platform-tools/adb}}"
+A="${A:-adb}"
+TMP_DIR="${TMPDIR:-${TEMP:-/tmp}}"
+EVW="$TMP_DIR/veyra-t1.txt"
+UI="$TMP_DIR/veyra-t1-ui.xml"
 say() { echo "[$(date +%H:%M:%S)] $*" >> "$EVW"; }
 
 unlock_guard() {
@@ -72,7 +74,7 @@ PY
     if [ -n "$TAP" ]; then
       say "sheet ok; tapping Manual form at $TAP"
       "$A" shell "screencap -p /sdcard/t1-sheet.png" >/dev/null 2>&1
-      "$A" exec-out "cat /sdcard/t1-sheet.png" > "C:/Users/tahaa/AppData/Local/Temp/t1-sheet.png" 2>/dev/null
+      "$A" exec-out "cat /sdcard/t1-sheet.png" > "$TMP_DIR/t1-sheet.png" 2>/dev/null
       "$A" shell "input tap $TAP"
       sleep 2
       FOUND_SHEET=1
@@ -82,7 +84,7 @@ PY
 
   if [ $FOUND_SHEET -eq 1 ]; then
     "$A" shell "screencap -p /sdcard/t1-form.png" >/dev/null 2>&1
-    "$A" exec-out "cat /sdcard/t1-form.png" > "C:/Users/tahaa/AppData/Local/Temp/t1-form.png" 2>/dev/null
+    "$A" exec-out "cat /sdcard/t1-form.png" > "$TMP_DIR/t1-form.png" 2>/dev/null
     python -I "$UI" >> "$EVW" <<'PY'
 import re, io, sys
 s = io.open(sys.argv[1], encoding='utf-8', errors='replace').read()

@@ -4,9 +4,12 @@
 # text via uiautomator, then screencap. Retries per screen; skips if the user is
 # interacting with another app (foreground check).
 set -u
-A="/c/AndroidDev/sdk/platform-tools/adb.exe"
-OUT="E:\\Projects\\V2ray\\docs\\screenshots\\after"
-UI="C:/Users/tahaa/AppData/Local/Temp/t3-ui.xml"
+A="${ADB:-${ANDROID_HOME:+${ANDROID_HOME}/platform-tools/adb}}"
+A="${A:-adb}"
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+OUT="${1:-$REPO_ROOT/docs/screenshots/after}"
+TMP_DIR="${TMPDIR:-${TEMP:-/tmp}}"
+UI="$TMP_DIR/t3-ui.xml"
 
 foreground_is_veyra() {
   "$A" shell "dumpsys activity activities" 2>/dev/null | grep -q "topResumedActivity=.*com.veyra.vpn.debug"
@@ -23,8 +26,9 @@ wait_foreground() {
 }
 
 shot_named() { # name
+  mkdir -p "$OUT"
   "$A" shell "screencap -p /sdcard/t3.png" >/dev/null 2>&1
-  "$A" exec-out "cat /sdcard/t3.png" > "E:/Projects/V2ray/docs/screenshots/after/$1.png" 2>/dev/null
+  "$A" exec-out "cat /sdcard/t3.png" > "$OUT/$1.png" 2>/dev/null
   echo "captured $1"
 }
 

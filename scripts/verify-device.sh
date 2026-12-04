@@ -4,10 +4,12 @@
 # tunnel proof (tun interface, dumpsys VPN, public-IP compare) -> 5x disconnect/connect
 # via UI automation. All output goes to a single evidence file (mask secrets later).
 set -u
-A="/c/AndroidDev/sdk/platform-tools/adb.exe"
-EV="${1:-C:/Users/tahaa/AppData/Local/Temp/veyra-verify.txt}"
-SRV="C:/Users/tahaa/AppData/Local/Temp/veyra-srv.json"
-EVW="C:\\Users\\tahaa\\AppData\\Local\\Temp\\veyra-verify.txt"
+A="${ADB:-${ANDROID_HOME:+${ANDROID_HOME}/platform-tools/adb}}"
+A="${A:-adb}"
+TMP_DIR="${TMPDIR:-${TEMP:-/tmp}}"
+EV="${1:-$TMP_DIR/veyra-verify.txt}"
+SRV="${VEYRA_SRV_JSON:-$TMP_DIR/veyra-srv.json}"
+EVW="$EV"
 
 say() { echo "[$(date +%H:%M:%S)] $*" >> "$EVW"; }
 
