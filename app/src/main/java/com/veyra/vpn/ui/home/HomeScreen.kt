@@ -72,6 +72,8 @@ import com.veyra.vpn.R
 import com.veyra.vpn.domain.model.CountryResolver
 import com.veyra.vpn.domain.model.VpnErrorCategory
 import com.veyra.vpn.domain.model.VpnPhase
+import com.veyra.vpn.domain.model.VpnToggleAction
+import com.veyra.vpn.domain.model.VpnTogglePolicy
 import com.veyra.vpn.ui.common.dataSizeText
 import com.veyra.vpn.ui.common.localizeDigits
 import com.veyra.vpn.ui.common.localizedCountryName
@@ -113,11 +115,14 @@ fun HomeScreen(
         }
     }
     val onToggle = {
-        if (state.phase == VpnPhase.DISCONNECTED || state.phase == VpnPhase.ERROR) {
-            val request = VpnService.prepare(context)
-            if (request != null) vpnPermissionLauncher.launch(request) else viewModel.toggleConnection()
+        val request = if (VpnTogglePolicy.shouldPrepareConsent(state.phase)) {
+            VpnService.prepare(context)
         } else {
-            viewModel.toggleConnection()
+            null
+        }
+        when (VpnTogglePolicy.decide(state.phase, request != null)) {
+            VpnToggleAction.REQUEST_CONSENT -> vpnPermissionLauncher.launch(request!!)
+            VpnToggleAction.TOGGLE_CONNECTION -> viewModel.toggleConnection()
         }
     }
 

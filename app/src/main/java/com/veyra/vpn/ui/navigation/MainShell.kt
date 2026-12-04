@@ -1,5 +1,9 @@
 package com.veyra.vpn.ui.navigation
 
+import android.app.Activity
+import android.net.VpnService
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -19,11 +23,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.veyra.vpn.R
+import com.veyra.vpn.domain.model.VpnToggleAction
+import com.veyra.vpn.domain.model.VpnTogglePolicy
 import com.veyra.vpn.ui.components.VeyraBottomBar
 import com.veyra.vpn.ui.theme.VeyraTheme
 
@@ -33,8 +41,28 @@ fun MainShell(
     homeViewModel: com.veyra.vpn.ui.home.HomeViewModel = org.koin.compose.viewmodel.koinViewModel(),
 ) {
     val navController = rememberNavController()
+    val context = LocalContext.current
     val powerConnection by homeViewModel.vpnController.connection.collectAsStateWithLifecycle()
-    val powerToggle = { homeViewModel.toggleConnection() }
+    val vpnPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            homeViewModel.toggleConnection()
+        } else {
+            homeViewModel.reportError(context.getString(R.string.home_vpn_permission_denied))
+        }
+    }
+    val powerToggle = {
+        val consentIntent = if (VpnTogglePolicy.shouldPrepareConsent(powerConnection.phase)) {
+            VpnService.prepare(context)
+        } else {
+            null
+        }
+        when (VpnTogglePolicy.decide(powerConnection.phase, consentIntent != null)) {
+            VpnToggleAction.REQUEST_CONSENT -> vpnPermissionLauncher.launch(consentIntent!!)
+            VpnToggleAction.TOGGLE_CONNECTION -> homeViewModel.toggleConnection()
+        }
+    }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val showBottomBar = currentRoute == null || currentRoute in Routes.topLevel
