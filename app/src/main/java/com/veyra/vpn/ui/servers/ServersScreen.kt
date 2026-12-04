@@ -31,12 +31,12 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.DriveFileRenameOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.NetworkCheck
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Tune
@@ -84,10 +84,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.veyra.vpn.R
-import com.veyra.vpn.domain.model.CountryDetect
+import com.veyra.vpn.domain.model.CountryResolver
 import com.veyra.vpn.domain.model.Server
-import com.veyra.vpn.ui.common.countryNameRes
 import com.veyra.vpn.ui.common.formatNumber
+import com.veyra.vpn.ui.common.localizedCountryName
 import com.veyra.vpn.ui.components.EmptyState
 import com.veyra.vpn.ui.components.InfoBanner
 import com.veyra.vpn.ui.components.LatencyChip
@@ -291,16 +291,32 @@ fun ServersScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
+                                val groupFlag = CountryResolver.flagEmoji(group.countryCode)
+                                if (groupFlag.isNotBlank()) {
+                                    Text(
+                                        text = groupFlag,
+                                        style = MaterialTheme.typography.titleSmall,
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Public,
+                                        contentDescription = null,
+                                        tint = colors.textMuted,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                }
                                 Text(
-                                    text = stringResource(countryNameRes(group.countryCode)),
+                                    text = localizedCountryName(group.countryCode),
                                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                                     color = colors.textSecondary,
                                 )
-                                Text(
-                                    text = group.countryCode,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = colors.textMuted,
-                                )
+                                if (group.countryCode != CountryResolver.UNKNOWN_CODE) {
+                                    Text(
+                                        text = group.countryCode,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colors.textMuted,
+                                    )
+                                }
                             }
                             Text(
                                 text = formatNumber(group.servers.size.toLong(), persianDigits),
@@ -501,18 +517,27 @@ private fun ManualServerCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            val effectiveCode = CountryResolver.effectiveCode(server.countryCode, server.name)
+            val flag = CountryResolver.flagEmoji(effectiveCode)
             Box(
                 modifier = Modifier
                     .size(38.dp)
                     .neuRaised(cornerRadius = 12.dp, elevation = 3.5.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Dns,
-                    contentDescription = null,
-                    tint = if (server.isHealthy) colors.textSecondary else colors.danger,
-                    modifier = Modifier.size(18.dp),
-                )
+                if (flag.isNotBlank()) {
+                    Text(
+                        text = flag,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Rounded.Public,
+                        contentDescription = null,
+                        tint = if (server.isHealthy) colors.textSecondary else colors.danger,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -981,13 +1006,14 @@ private fun ServerCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            val effectiveCode = CountryResolver.effectiveCode(server.countryCode, server.name)
+            val flag = CountryResolver.flagEmoji(effectiveCode)
             Box(
                 modifier = Modifier
                     .size(38.dp)
                     .neuRaised(cornerRadius = 12.dp, elevation = 3.5.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                val flag = CountryDetect.flagEmoji(server.countryCode)
                 if (flag.isNotBlank()) {
                     Text(
                         text = flag,
@@ -995,7 +1021,7 @@ private fun ServerCard(
                     )
                 } else {
                     Icon(
-                        imageVector = Icons.Rounded.Dns,
+                        imageVector = Icons.Rounded.Public,
                         contentDescription = null,
                         tint = colors.textSecondary,
                         modifier = Modifier.size(18.dp),
@@ -1011,10 +1037,11 @@ private fun ServerCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(2.dp))
+                val countryLabel = localizedCountryName(effectiveCode)
                 Text(
                     text = when {
                         server.unsupportedReason != null -> stringResource(R.string.servers_unsupported)
-                        else -> CountryDetect.countryName(server.countryCode) + " · " + server.protocol.name
+                        else -> "$countryLabel · ${server.protocol.name}"
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = if (server.isHealthy) colors.textMuted else colors.danger,

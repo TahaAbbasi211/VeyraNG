@@ -33,7 +33,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.veyra.vpn.domain.model.CountryDetect
+import com.veyra.vpn.domain.model.CountryResolver
+import com.veyra.vpn.ui.common.isPersianLocale
 import com.veyra.vpn.ui.components.neuInsetCircle
 import com.veyra.vpn.ui.theme.AccentConnected
 import com.veyra.vpn.ui.theme.AccentIdle
@@ -64,7 +65,11 @@ fun GlobeCanvas(
     val context = LocalContext.current
     val colors = VeyraTheme.colors
     val isDark = VeyraTheme.isDark
-    val country = remember(countryCode) { countryCode?.let { CountryDetect.byCode(it) } }
+    val country = remember(countryCode) { CountryResolver.byCode(countryCode) }
+    val isPersian = isPersianLocale()
+    val countryLabel = remember(country?.code, isPersian) {
+        country?.let { CountryResolver.displayName(it.code, isPersian) } ?: ""
+    }
 
     var cloud by remember { mutableStateOf(GlobeMask.dotCloud()) }
     LaunchedEffect(Unit) {
@@ -94,12 +99,12 @@ fun GlobeCanvas(
         mutableFloatStateOf(country?.lon?.toFloat()?.minus(14f) ?: 14f)
     }
     var camLat by remember {
-        mutableFloatStateOf(country?.lat?.toFloat()?.coerceIn(18f, 46f) ?: 28f)
+        mutableFloatStateOf(country?.lat?.toFloat()?.coerceIn(-55f, 55f) ?: 28f)
     }
     LaunchedEffect(country?.code) {
         if (!connected && country != null) {
             camLon = normalizeLon(country.lon.toFloat() - 14f)
-            camLat = country.lat.toFloat().coerceIn(20f, 44f)
+            camLat = country.lat.toFloat().coerceIn(-55f, 55f)
         }
     }
     var isDragging by remember { mutableStateOf(false) }
@@ -149,7 +154,7 @@ fun GlobeCanvas(
                         }
                         connecting && country != null -> {
                             val dLon = shortestAngleDeg(country.lon.toFloat(), camLon)
-                            val dLat = country.lat.toFloat().coerceIn(18f, 52f) - camLat
+                            val dLat = country.lat.toFloat().coerceIn(-55f, 55f) - camLat
                             val k = 1f - exp(-2.6f * dt)
                             camLon = normalizeLon(camLon + dLon * k)
                             camLat += dLat * k
@@ -157,7 +162,7 @@ fun GlobeCanvas(
                         else -> {
                             // Continuous smooth rotation so continents & pins glide across the sphere.
                             camLon = normalizeLon(camLon - 11.5f * dt)
-                            val idleLat = country?.lat?.toFloat()?.coerceIn(20f, 44f) ?: 28f
+                            val idleLat = country?.lat?.toFloat()?.coerceIn(-55f, 55f) ?: 28f
                             camLat += (idleLat - camLat) * (1f - exp(-1.5f * dt))
                         }
                     }
@@ -376,26 +381,25 @@ fun GlobeCanvas(
                 path = pinPath,
             )
 
-            if (connected) {
-                val flag = CountryDetect.flagEmoji(country.code)
-                if (flag.isNotEmpty()) {
-                    flagPaint.textSize = sphereR * 0.165f
-                    flagPaint.alpha = (pinAlpha * 255).toInt()
-                    drawContext.canvas.nativeCanvas.drawText(
-                        flag,
-                        pinX + pinSize * 0.95f,
-                        pinY - pinSize * 0.20f,
-                        flagPaint,
-                    )
-                }
-            } else {
+            val flag = CountryResolver.flagEmoji(country.code)
+            if (flag.isNotEmpty()) {
+                flagPaint.textSize = sphereR * (if (connected) 0.165f else 0.135f)
+                flagPaint.alpha = (pinAlpha * 255).toInt()
+                drawContext.canvas.nativeCanvas.drawText(
+                    flag,
+                    pinX + pinSize * 0.95f,
+                    pinY - pinSize * 0.20f,
+                    flagPaint,
+                )
+            }
+            if (!connected && countryLabel.isNotEmpty()) {
                 val labelTextSize = sphereR * 0.095f
                 val labelY = pinY + sphereR * 0.125f
                 labelHaloPaint.textSize = labelTextSize
                 labelHaloPaint.strokeWidth = 3.dp.toPx()
                 labelHaloPaint.color = sphereColors[1].copy(alpha = 0.85f * pinAlpha).toArgb()
                 drawContext.canvas.nativeCanvas.drawText(
-                    country.name,
+                    countryLabel,
                     pinX,
                     labelY,
                     labelHaloPaint,
@@ -403,7 +407,7 @@ fun GlobeCanvas(
                 labelPaint.textSize = labelTextSize
                 labelPaint.color = labelColor.copy(alpha = pinAlpha * 0.94f).toArgb()
                 drawContext.canvas.nativeCanvas.drawText(
-                    country.name,
+                    countryLabel,
                     pinX,
                     labelY,
                     labelPaint,

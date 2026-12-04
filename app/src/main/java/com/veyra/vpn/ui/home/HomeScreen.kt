@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.ShowChart
 import androidx.compose.material.icons.rounded.Speed
@@ -68,11 +69,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.veyra.vpn.R
-import com.veyra.vpn.domain.model.CountryDetect
+import com.veyra.vpn.domain.model.CountryResolver
 import com.veyra.vpn.domain.model.VpnErrorCategory
 import com.veyra.vpn.domain.model.VpnPhase
 import com.veyra.vpn.ui.common.dataSizeText
 import com.veyra.vpn.ui.common.localizeDigits
+import com.veyra.vpn.ui.common.localizedCountryName
 import com.veyra.vpn.ui.components.IconCircleButton
 import com.veyra.vpn.ui.components.VeyraCard
 import com.veyra.vpn.ui.components.VeyraLogo
@@ -284,15 +286,26 @@ fun HomeScreen(
         Spacer(Modifier.height(14.dp))
 
         // ---- Globe card ----
+        val effectiveCountryCode = state.server?.let {
+            CountryResolver.effectiveCode(it.countryCode, it.name)
+        }
+        val resolvedCountry = effectiveCountryCode?.let { CountryResolver.byCode(it) }
+        val countryFlag = CountryResolver.flagEmoji(effectiveCountryCode)
+        val countryDisplay = resolvedCountry?.let { localizedCountryName(it.code) }
+
         VeyraCard(cornerRadius = 24.dp, elevation = 9.dp) {
-            val routeText = state.server?.let { server ->
-                val country = CountryDetect.countryName(server.countryCode).ifBlank { server.name }
+            val routeText = state.server?.let {
+                val originLabel = when {
+                    countryDisplay != null && countryFlag.isNotBlank() -> "$countryFlag $countryDisplay"
+                    countryDisplay != null -> countryDisplay
+                    else -> stringResource(R.string.country_unknown)
+                }
                 val dest = if (state.isAuto && !connected) {
                     stringResource(R.string.home_route_auto_label)
                 } else {
-                    country
+                    countryDisplay ?: stringResource(R.string.country_unknown)
                 }
-                stringResource(R.string.home_route_pair, country, dest)
+                stringResource(R.string.home_route_pair, originLabel, dest)
             } ?: stringResource(R.string.home_route_pair, "—", "—")
 
             Text(
@@ -303,7 +316,7 @@ fun HomeScreen(
             )
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 GlobeCanvas(
-                    countryCode = state.server?.countryCode,
+                    countryCode = effectiveCountryCode,
                     connected = connected,
                     connecting = state.phase == VpnPhase.CONNECTING,
                     size = 264.dp,
@@ -320,24 +333,32 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.LocationOn,
+                        imageVector = if (resolvedCountry != null) Icons.Outlined.LocationOn else Icons.Rounded.Public,
                         contentDescription = null,
-                        tint = if (connected) colors.success else AccentIdle,
+                        tint = when {
+                            connected && resolvedCountry != null -> colors.success
+                            resolvedCountry != null -> AccentIdle
+                            else -> colors.textMuted
+                        },
                         modifier = Modifier.size(16.dp),
                     )
                     Spacer(Modifier.width(4.dp))
-                    val countryName = state.server?.let { CountryDetect.byCode(it.countryCode)?.name }
+                    val countryBadgeText = if (countryDisplay != null && countryFlag.isNotBlank()) {
+                        "$countryFlag $countryDisplay"
+                    } else {
+                        countryDisplay
+                    }
                     val ipAnnotated = buildAnnotatedString {
-                        if (connected && countryName != null) {
+                        if (connected && countryBadgeText != null) {
                             withStyle(SpanStyle(color = colors.textSecondary)) {
                                 append(stringResource(R.string.home_ip_now).trimEnd() + " ")
                             }
                             withStyle(SpanStyle(color = colors.success, fontWeight = FontWeight.SemiBold)) {
-                                append(countryName)
+                                append(countryBadgeText)
                             }
-                        } else if (countryName != null) {
+                        } else if (countryBadgeText != null) {
                             withStyle(SpanStyle(color = colors.textSecondary)) {
-                                append(stringResource(R.string.home_current_ip, countryName))
+                                append(stringResource(R.string.home_current_ip, countryBadgeText))
                             }
                         } else {
                             withStyle(SpanStyle(color = colors.textSecondary)) {

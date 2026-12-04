@@ -7,11 +7,12 @@ import androidx.lifecycle.viewModelScope
 import com.veyra.vpn.R
 import com.veyra.vpn.data.subscription.ImportAnalyzer
 import com.veyra.vpn.data.subscription.ImportInput
+import com.veyra.vpn.domain.model.CountryResolver
 import com.veyra.vpn.domain.model.Server
 import com.veyra.vpn.domain.model.ServerOrigin
 import com.veyra.vpn.domain.repository.ServerRepository
 import com.veyra.vpn.domain.repository.SubscriptionImportResult
-import com.veyra.vpn.ui.common.countryNameRes
+import com.veyra.vpn.ui.common.countryDisplayName
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -75,20 +76,25 @@ class ServersViewModel(
         serverRepository.isTesting,
     ) { servers, currentQuery, selectedServer, isAuto, isTesting ->
         val trimmed = currentQuery.trim()
+        val resolvedServers = servers.map { server ->
+            val effectiveCode = CountryResolver.effectiveCode(server.countryCode, server.name)
+            if (effectiveCode == server.countryCode) server else server.copy(countryCode = effectiveCode)
+        }
         val filtered = if (trimmed.isEmpty()) {
-            servers
+            resolvedServers
         } else {
-            servers.filter { server ->
-                val countryName = context.getString(countryNameRes(server.countryCode))
+            resolvedServers.filter { server ->
+                val countryName = countryDisplayName(context, server.countryCode)
                 server.name.contains(trimmed, ignoreCase = true) ||
                     server.city.contains(trimmed, ignoreCase = true) ||
                     server.host.contains(trimmed, ignoreCase = true) ||
                     server.countryCode.contains(trimmed, ignoreCase = true) ||
                     server.protocol.name.contains(trimmed, ignoreCase = true) ||
-                    countryName.contains(trimmed, ignoreCase = true)
+                    countryName.contains(trimmed, ignoreCase = true) ||
+                    CountryResolver.matchesQuery(server.countryCode, trimmed)
             }
         }
-        val manualServers = servers.filter { it.origin == ServerOrigin.MANUAL }
+        val manualServers = resolvedServers.filter { it.origin == ServerOrigin.MANUAL }
         val groups = filtered
             .filter { it.origin == ServerOrigin.SUBSCRIPTION }
             .groupBy { it.countryCode }
@@ -103,7 +109,7 @@ class ServersViewModel(
             .sortedWith(
                 compareBy<ServerGroup> { group ->
                     group.servers.minOfOrNull { it.latencyMs ?: Int.MAX_VALUE } ?: Int.MAX_VALUE
-                }.thenBy { it.countryCode },
+                }.thenBy { it.countryCode == CountryResolver.UNKNOWN_CODE }.thenBy { it.countryCode },
             )
         BaseState(
             groups = groups,
