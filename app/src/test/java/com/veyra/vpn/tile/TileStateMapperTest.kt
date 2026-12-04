@@ -34,12 +34,14 @@ class TileStateMapperTest {
     }
 
     @Test
-    fun disconnected_is_inactive_and_blank_name_falls_back() {
-        val tile = TileStateMapper.map(VpnPhase.DISCONNECTED, true, null)
-        assertEquals(TileUiState.INACTIVE, tile.state)
-        assertEquals(Subtitle.NO_SERVER, tile.subtitle)
-        val named = TileStateMapper.map(VpnPhase.DISCONNECTED, true, "FakeNode")
-        assertEquals(Subtitle.SERVER_NAME, named.subtitle)
+    fun disconnected_with_servers_is_inactive_and_shows_disconnected_subtitle() {
+        val withoutName = TileStateMapper.map(VpnPhase.DISCONNECTED, hasServer = true, serverName = null)
+        assertEquals(TileUiState.INACTIVE, withoutName.state)
+        assertEquals(Subtitle.DISCONNECTED, withoutName.subtitle)
+
+        val withName = TileStateMapper.map(VpnPhase.DISCONNECTED, hasServer = true, serverName = "FakeNode")
+        assertEquals(TileUiState.INACTIVE, withName.state)
+        assertEquals(Subtitle.DISCONNECTED, withName.subtitle)
     }
 
     @Test

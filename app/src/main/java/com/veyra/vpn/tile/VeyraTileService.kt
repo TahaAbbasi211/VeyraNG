@@ -1,13 +1,11 @@
 package com.veyra.vpn.tile
 
 import android.app.PendingIntent
-import android.content.ComponentName
 import android.content.Intent
 import android.net.VpnService
 import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
-import androidx.core.content.ContextCompat
 import com.veyra.vpn.MainActivity
 import com.veyra.vpn.R
 import com.veyra.vpn.data.vpn.VpnRuntime
@@ -66,8 +64,9 @@ class VeyraTileService : TileService() {
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             tile.subtitle = when (presentation.subtitle) {
-                Subtitle.SERVER_NAME -> connection.server?.name
-                    ?: getString(R.string.tile_subtitle_connected)
+                Subtitle.SERVER_NAME -> connection.server?.name?.takeIf { it.isNotBlank() }
+                    ?: getString(R.string.home_state_connected)
+                Subtitle.DISCONNECTED -> getString(R.string.home_state_disconnected)
                 Subtitle.NO_SERVER -> getString(R.string.tile_subtitle_no_server)
                 Subtitle.CONNECTING -> getString(R.string.tile_subtitle_connecting)
                 Subtitle.DISCONNECTING -> getString(R.string.tile_subtitle_disconnecting)

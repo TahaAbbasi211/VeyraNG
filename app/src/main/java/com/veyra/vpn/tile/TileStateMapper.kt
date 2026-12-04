@@ -12,6 +12,7 @@ data class TilePresentation(
 
 enum class Subtitle {
     SERVER_NAME,
+    DISCONNECTED,
     NO_SERVER,
     CONNECTING,
     DISCONNECTING,
@@ -30,16 +31,6 @@ object TileStateMapper {
         phase == VpnPhase.CONNECTING -> TilePresentation(TileUiState.INACTIVE, Subtitle.CONNECTING)
         phase == VpnPhase.DISCONNECTING -> TilePresentation(TileUiState.INACTIVE, Subtitle.DISCONNECTING)
         phase == VpnPhase.ERROR -> TilePresentation(TileUiState.INACTIVE, Subtitle.ERROR)
-        else -> TilePresentation(TileUiState.INACTIVE, Subtitle.SERVER_NAME)
-    }.let { presentation ->
-        // Connected tile shows the server name only when one exists; the mapper above
-        // already guarantees hasServer for the ACTIVE branch.
-        if (presentation.subtitle == Subtitle.SERVER_NAME && serverName.isNullOrBlank() &&
-            presentation.state == TileUiState.INACTIVE
-        ) {
-            presentation.copy(subtitle = Subtitle.NO_SERVER)
-        } else {
-            presentation
-        }
+        else -> TilePresentation(TileUiState.INACTIVE, Subtitle.DISCONNECTED)
     }
 }
