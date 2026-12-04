@@ -2,6 +2,7 @@ package com.veyra.vpn.ui.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.veyra.vpn.domain.model.HomeConnectionPolicy
 import com.veyra.vpn.domain.model.Server
 import com.veyra.vpn.domain.model.SubscriptionInfo
 import com.veyra.vpn.domain.model.VpnConnection
@@ -58,7 +59,7 @@ class HomeViewModel(
     ) { selectedServer, isAuto, connection, info, servers ->
         BaseState(
             connection = connection,
-            server = connection.server ?: selectedServer,
+            server = HomeConnectionPolicy.displayServer(connection, selectedServer),
             isAuto = isAuto,
             info = info,
             serversReady = servers.count { it.unsupportedReason == null },
@@ -119,8 +120,10 @@ class HomeViewModel(
         when (vpnController.connection.value.phase) {
             VpnPhase.CONNECTED -> vpnController.disconnect()
             VpnPhase.DISCONNECTED, VpnPhase.ERROR -> {
-                val server = vpnController.connection.value.server
-                    ?: serverRepository.selectedServer.value
+                val server = HomeConnectionPolicy.connectTarget(
+                    vpnController.connection.value.phase,
+                    serverRepository.selectedServer.value,
+                )
                 if (server == null) {
                     vpnController.reportError("No server is selected. Add a subscription in Servers.")
                 } else {
