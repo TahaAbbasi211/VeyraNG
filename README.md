@@ -1,8 +1,14 @@
 # Veyra VPN
 
-Veyra is a private-community Android VPN client for V2Ray/Xray subscriptions. Kotlin +
-Jetpack Compose + Material 3, a real Android `VpnService`, and a vendored Xray-core engine
-(AndroidLibXrayLite). No analytics, no advertising, no tracking SDKs.
+[English](README.md) · [فارسی (Persian)](README.fa.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)
+
+**Veyra** (GitHub repository: **VeyraNG**) is an Android VPN client for V2Ray/Xray subscriptions
+built for a private community. Kotlin + Jetpack Compose + Material 3, a real Android
+`VpnService`, and a vendored Xray-core engine (AndroidLibXrayLite). No analytics, no
+advertising, no tracking SDKs.
+
+> **Naming note:** The Android application is branded **Veyra** (configured in
+> `brand.properties`), while this GitHub repository is named **VeyraNG**.
 
 ## Download (`v0.1`)
 
@@ -31,9 +37,11 @@ Download the latest signed APK from **[GitHub Releases](https://github.com/TahaA
 
 - **Light neumorphic UI & 3D spinning dotted globe.** Soft-UI light theme (with an optional
   dark neumorphic theme), interactive 60 FPS spinning 3D dotted world map that focuses and
-  highlights your selected server's country, floating bottom dock with a center power dial,
-  dedicated **Services** quota dashboard, **Quick Settings tile** in Android's notification
-  shade, and full English / Persian (`فارسی`, RTL + Persian digits) support.
+  highlights your selected server's country across all 249 ISO 3166-1 regions, offline country
+  resolution (`CountryResolver`: flag emojis, ISO codes, English/Persian names and common cities),
+  floating bottom dock with a center power dial, dedicated **Services** quota dashboard,
+  **Quick Settings tile** in Android's notification shade (tap toggles VPN; long-press opens
+  Veyra Home), and full English / Persian (`فارسی`, RTL + Persian digits) support.
 - **Xray-core on Android.** The app bundles `app/libs/libv2ray.aar` (AndroidLibXrayLite
   **v26.11.26**, GNU LGPL-3.0 — byte-identical to the upstream release asset, see `NOTICE.md`)
   and starts it from a real foreground `VpnService`.
@@ -54,7 +62,7 @@ Download the latest signed APK from **[GitHub Releases](https://github.com/TahaA
   bundled Xray core by an instrumented test.
 - **Real latency tests.** *Test all* opens a TCP connection per VLESS/VMess/Trojan/SS server
   (4 s timeout); Hysteria2 uses the Xray delay probe (QUIC). Nothing is hardcoded or random.
-- **Real subscription usage.** The Home card and the details screen show upload/download/
+- **Real subscription usage.** The Home card and the **Services** screen show upload/download/
   total/expiry parsed from the provider's `Subscription-Userinfo` header plus the
   `Profile-Title`; when the provider sends no header the card shows an empty state instead
   of invented numbers.
@@ -89,7 +97,7 @@ Download the latest signed APK from **[GitHub Releases](https://github.com/TahaA
 
 ## Not supported (by design — the app says so instead of pretending)
 
-- **TUIC** — Xray-core cannot run it; TUIC links are rejected.
+- **TUIC** — Xray-core cannot run it; TUIC links are rejected with an explicit message.
 - **Shadowsocks plugins** — links with `plugin=` import but are marked unsupported and Connect
   reports the exact reason.
 - **Certificate pinning (`pinSHA256`)** — such links are rejected instead of silently dropping
@@ -99,8 +107,7 @@ Download the latest signed APK from **[GitHub Releases](https://github.com/TahaA
   covers boot restarts.
 - **QUIC transport**, unknown transports — rejected with an explicit message.
 - **Owner backend / remote accounts** — the activation flow was removed; the traffic/quota
-  card on Home comes from the provider's `Subscription-Userinfo` response header. TUIC
-  links stay rejected.
+  card on Home comes from the provider's `Subscription-Userinfo` response header.
 
 Supported transports per protocol: TCP, WebSocket, gRPC, HTTP/2, HTTPUpgrade, XHTTP, mKCP;
 TLS, Reality (requires `pbk`), Vision flow. Hysteria2 via Xray's `hysteria` outbound v2 with
@@ -108,22 +115,23 @@ optional Salamander obfs.
 
 ## Requirements
 
-- Windows 10/11 (commands below) or any OS with the Gradle wrapper.
-- JDK 21 (this machine: `C:\AndroidDev\jdk21`).
-- Android SDK API 36 + Build Tools 36.1.0 (this machine: `C:\AndroidDev\sdk`).
+- Windows 10/11 (PowerShell commands below) or Linux/macOS with the Gradle wrapper.
+- JDK 21 (set `JAVA_HOME` to your JDK 21 directory).
+- Android SDK API 36 + Build Tools 36.1.0.
 - An Android 7.0+ device (minSdk 24) for real testing.
 
-`local.properties` points Gradle at the SDK and is git-ignored; create your own:
+`local.properties` points Gradle at the Android SDK and is git-ignored; create your own at the
+project root:
 
 ```properties
-sdk.dir=C\:\\AndroidDev\\sdk
+sdk.dir=<path-to-android-sdk>   # Windows example: C\:\\Android\\Sdk
 ```
 
 ## Build and install (debug)
 
 ```powershell
-cd E:\Projects\V2ray
-$env:JAVA_HOME = "C:\AndroidDev\jdk21"
+cd <path-to-VeyraNG>
+$env:JAVA_HOME = "<path-to-jdk21>"
 .\gradlew.bat assembleDebug
 ```
 
@@ -137,7 +145,7 @@ app\build\outputs\apk\debug\app-x86_64-debug.apk
 ```
 
 ```powershell
-$adb = "C:\AndroidDev\sdk\platform-tools\adb.exe"
+$adb = "<path-to-android-sdk>\platform-tools\adb.exe"
 & $adb install -r "app\build\outputs\apk\debug\app-arm64-v8a-debug.apk"
 & $adb shell am start -n "com.veyra.vpn.debug/com.veyra.vpn.MainActivity"
 ```
@@ -158,11 +166,16 @@ entry points are kept by the AAR's consumer rules and `app/proguard-rules.pro`. 
 ## Tests and checks
 
 ```powershell
-.\gradlew.bat testDebugUnitTest   # JVM unit tests (models, parser, config builder,
+$env:JAVA_HOME = "<path-to-jdk21>"
+.\gradlew.bat testDebugUnitTest   # JVM unit tests (models, CountryResolver, parser, config builder,
                                   # tunnel planner, error classifier, privacy guarantees)
 .\gradlew.bat lintDebug           # Android lint
 .\gradlew.bat assembleRelease     # minified release build
 ```
+
+GitHub Actions CI ([`.github/workflows/android-ci.yml`](.github/workflows/android-ci.yml))
+runs `testDebugUnitTest`, `lintDebug`, and `assembleDebug` on every `push` and `pull_request`
+using JDK 21.
 
 ## First run
 
@@ -174,7 +187,11 @@ entry points are kept by the AAR's consumer rules and `app/proguard-rules.pro`. 
 
 ## Security and privacy notes
 
+See **[SECURITY.md](SECURITY.md)** for the vulnerability disclosure policy.
+
 - No analytics, advertising, tracking or third-party telemetry SDK is included.
+- Country detection and 3D globe coordinates run 100% offline with zero third-party GeoIP
+  requests.
 - The app never logs (in-app or logcat) subscription URLs, UUIDs, passwords or full configs;
   unit tests enforce the in-app log contract and the fetcher's redaction.
 - Subscription URL and server links stay in private app storage; `android:allowBackup="false"`
@@ -186,27 +203,37 @@ entry points are kept by the AAR's consumer rules and `app/proguard-rules.pro`. 
 ## Project layout
 
 ```text
+.github/workflows/android-ci.yml  GitHub Actions CI workflow
 app/
-  libs/libv2ray.aar              vendored AndroidLibXrayLite v26.11.26 (LGPL-3.0)
+  libs/libv2ray.aar               vendored AndroidLibXrayLite v26.11.26 (LGPL-3.0)
   src/main/java/com/veyra/vpn/
-    data/subscription/           fetcher, decoder, parser, Xray config builder
-    data/settings/               installed-apps loader for per-app proxy
-    data/vpn/                    Xray engine wrapper, VpnRuntime, NetworkMonitor
-    data/repository/             server/subscription, VPN controller, preferences
-    service/                     VeyraVpnService (TUN + notification + watchdog)
-    domain/                      models, validators, pure policies (TunnelPlanner, ...)
-    di/                          Koin module
-    ui/                          activation, home, servers, settings, logs, account, about
-  src/test/                      JVM unit tests
-docs/RELEASE.md                  signed-release guide (Persian)
-scripts/                         release build scripts (PowerShell / bash)
-NOTICE.md                        third-party components, versions, licenses
-brand.properties                 app name and brand colors
+    data/
+      preferences/                DataStore preferences repository
+      repository/                 server/subscription, VPN controller, log repository
+      settings/                   installed-apps loader for per-app proxy
+      subscription/               fetcher, decoder, parser, Xray config builder
+      vpn/                        Xray engine wrapper, VpnRuntime, NetworkMonitor
+    di/                           Koin dependency injection module
+    domain/                       models, IsoCountries, CountryResolver, validators, policies
+    service/                      VeyraVpnService (TUN + notification + watchdog)
+    tile/                         VeyraTileService & TileStateMapper (Quick Settings tile)
+    ui/                           about, account (Services), common, components, home, logs,
+                                  manual, navigation, servers, settings, theme
+  src/test/                       JVM unit tests
+  src/androidTest/                Android instrumented tests
+docs/RELEASE.md                   signed-release guide (Persian)
+scripts/                          release build & verification scripts
+CHANGELOG.md                      release notes and changelog
+NOTICE.md                         third-party components, versions, licenses
+README.fa.md                      Persian README
+SECURITY.md                       security & vulnerability reporting policy
+brand.properties                  app name and brand colors
 ```
 
 ## Licensing
 
-- Veyra's own code is developed privately for a closed community.
+- Veyra's own code is developed for a private/closed community (no separate `LICENSE` file has
+  been chosen yet).
 - AndroidLibXrayLite v26.11.26 is **LGPL-3.0**; the vendored AAR is unmodified and the exact
   upstream tag is linked in [NOTICE.md](NOTICE.md). Keep that notice and the source links when
   redistributing the APK, as the license requires.
