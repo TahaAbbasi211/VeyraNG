@@ -5,6 +5,20 @@ All notable changes to **Veyra** (**VeyraNG**) are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 uses semantic-style versioning starting from `0.1`.
 
+## [0.2.1] - 2026-12-07
+
+### Fixed
+- **Live server switching while VPN is active**: Selecting a different server or switching to
+  **Auto-select** while connected or connecting now tears down the active Xray core/TUN session
+  cleanly and reconnects to the newly selected server immediately without needing a manual
+  disconnect/reconnect cycle (`ServerSwitchPolicy`, `ServersViewModel`, `VpnControllerImpl`,
+  `VeyraVpnService`, `HomeScreen`).
+
+### Added
+- Unit test suite `ServerSwitchPolicyTest` covering live switching across `CONNECTED`,
+  `CONNECTING`, `DISCONNECTED`, `DISCONNECTING`, and `ERROR` states, `Auto-select` transitions,
+  and unsupported server guards.
+
 ## [0.2] - 2026-12-07
 
 ### Fixed
