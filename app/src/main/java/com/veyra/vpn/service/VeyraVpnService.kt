@@ -23,7 +23,9 @@ import com.veyra.vpn.data.vpn.NetworkMonitor
 import com.veyra.vpn.data.vpn.VpnRuntime
 import com.veyra.vpn.data.vpn.XrayEngine
 import com.veyra.vpn.domain.model.AppPreferences
+import com.veyra.vpn.domain.model.CountryResolver
 import com.veyra.vpn.domain.model.Server
+import com.veyra.vpn.domain.model.ServerSwitchPolicy
 import com.veyra.vpn.domain.model.TunnelPlan
 import com.veyra.vpn.domain.model.TunnelPlanner
 import com.veyra.vpn.domain.model.VpnPhase
@@ -47,6 +49,7 @@ class VeyraVpnService : VpnService() {
     private var tunInterface: ParcelFileDescriptor? = null
     private var trafficJob: Job? = null
     private var connectJob: Job? = null
+    private var reloadJob: Job? = null
     private var watchdogJob: Job? = null
     private var networkMonitor: NetworkMonitor? = null
     private var activeServer: Server? = null
@@ -69,21 +72,35 @@ class VeyraVpnService : VpnService() {
                     fail("The selected server is invalid. Import the subscription again.")
                     return START_NOT_STICKY
                 }
-                if (running || connectInProgress) return START_NOT_STICKY
+                if (VpnRuntime.connection.value.phase == VpnPhase.DISCONNECTING) {
+                    return START_NOT_STICKY
+                }
+                val alreadySame = synchronized(stateLock) {
+                    (running || connectInProgress) && ServerSwitchPolicy.isSameServer(activeServer, server)
+                }
+                if (alreadySame) return START_NOT_STICKY
+                val previousJob = connectJob
                 val token = synchronized(stateLock) {
                     generation++
                     connectInProgress = true
+                    running = false
+                    activeServer = server
                     generation
                 }
-                activeServer = server
                 VpnRuntime.connecting(server)
                 startForegroundCompat(notification(server, null))
                 startWatchdog(token)
                 connectJob = scope.launch {
                     try {
+                        previousJob?.cancelAndJoin()
+                        if (!isCurrent(token)) return@launch
+                        teardownCore()
+                        if (!isCurrent(token)) return@launch
                         connect(server, token)
                     } finally {
-                        if (token == generation) connectInProgress = false
+                        synchronized(stateLock) {
+                            if (token == generation) connectInProgress = false
+                        }
                     }
                 }
             }
@@ -147,6 +164,8 @@ class VeyraVpnService : VpnService() {
         synchronized(stateLock) { generation++; connectInProgress = false }
         watchdogJob?.cancel()
         watchdogJob = null
+        reloadJob?.cancel()
+        reloadJob = null
         connectJob?.cancel()
         connectJob = null
         trafficJob?.cancel()
@@ -213,7 +232,7 @@ class VeyraVpnService : VpnService() {
             cancelWatchdog()
             updateNotification(server, connected = true)
             startNetworkMonitor()
-            startTrafficLoop(controller)
+            startTrafficLoop(controller, token)
         } catch (error: Throwable) {
             if (error is kotlinx.coroutines.CancellationException) {
                 runCatching { controller?.takeIf { it.isRunning }?.stopLoop() }
@@ -237,24 +256,26 @@ class VeyraVpnService : VpnService() {
      */
     private suspend fun reloadCore() {
         if (isReloading || !running) return
+        val expectedToken = generation
         val controller = core ?: return
         val server = activeServer ?: return
         val tun = tunInterface ?: return
         isReloading = true
         try {
             runCatching { if (controller.isRunning) controller.stopLoop() }
-            if (!running) return
+            if (!running || !isCurrent(expectedToken)) return
             // Rebuild with fresh settings so a preference change made while connected is
             // picked up on the next reload as well.
             val preferences = appPreferences()
             val config = XrayConfigBuilder.build(server, bypassLan = preferences.bypassLan)
+            if (!running || !isCurrent(expectedToken)) return
             controller.startLoop(config, tun.fd)
             if (!controller.isRunning) {
                 throw IllegalStateException("Xray-core did not resume after the network changed.")
             }
         } catch (error: Throwable) {
             if (error is kotlinx.coroutines.CancellationException) throw error
-            if (running) fail(friendly(error))
+            if (running && isCurrent(expectedToken)) fail(friendly(error), expectedToken)
         } finally {
             isReloading = false
         }
@@ -320,7 +341,9 @@ class VeyraVpnService : VpnService() {
             connectivity = connectivity,
             onNetworksChanged = { networks -> updateUnderlyingNetworks(networks) },
             onHandover = {
-                scope.launch { reloadCore() }
+                if (running && !isReloading) {
+                    reloadJob = scope.launch { reloadCore() }
+                }
             },
         ).also { it.register() }
     }
@@ -335,14 +358,16 @@ class VeyraVpnService : VpnService() {
         runCatching { setUnderlyingNetworks(networks) }
     }
 
-    private fun startTrafficLoop(controller: CoreController) {
+    private fun startTrafficLoop(controller: CoreController, token: Int) {
         trafficJob?.cancel()
         trafficJob = scope.launch {
             var ticks = 0
             while (isActive) {
                 delay(1000L)
-                if (!running || !controller.isRunning) {
-                    if (running) fail("Xray-core stopped unexpectedly.")
+                if (!running || !isCurrent(token)) return@launch
+                if (isReloading) continue
+                if (!controller.isRunning) {
+                    if (running && isCurrent(token)) fail("Xray-core stopped unexpectedly.", token)
                     return@launch
                 }
                 val stats = runCatching { controller.queryAllOutboundTrafficStats() }.getOrNull() ?: continue
@@ -370,18 +395,19 @@ class VeyraVpnService : VpnService() {
             stopSelf()
             return
         }
+        val previousJob = connectJob
+        connectJob = null
         val token = synchronized(stateLock) {
             generation++
             connectInProgress = true
+            running = false
             generation
         }
         VpnRuntime.disconnecting()
         watchdogJob?.cancel()
         watchdogJob = null
-        connectJob?.cancel()
-        connectJob = null
-        stopNetworkMonitor()
         scope.launch {
+            previousJob?.cancelAndJoin()
             teardownCore()
             synchronized(stateLock) {
                 if (token != generation) return@synchronized
@@ -398,6 +424,9 @@ class VeyraVpnService : VpnService() {
 
     private suspend fun teardownCore() {
         running = false
+        stopNetworkMonitor()
+        reloadJob?.cancelAndJoin()
+        reloadJob = null
         trafficJob?.cancelAndJoin()
         trafficJob = null
         val controller = core
@@ -418,6 +447,8 @@ class VeyraVpnService : VpnService() {
         }
         watchdogJob?.cancel()
         watchdogJob = null
+        reloadJob?.cancel()
+        reloadJob = null
         trafficJob?.cancel()
         trafficJob = null
         stopNetworkMonitor()
@@ -455,7 +486,13 @@ class VeyraVpnService : VpnService() {
         val parsed = ProxyLinkParser.parse(link) ?: return null
         val name = intent.getStringExtra(EXTRA_NAME)
         return ProxyLinkParser.toServer(parsed).let { server ->
-            if (name.isNullOrBlank()) server else server.copy(name = name)
+            if (name.isNullOrBlank()) {
+                server
+            } else {
+                val resolvedCode = CountryResolver.resolveCode(name)
+                    .takeIf { it != CountryResolver.UNKNOWN_CODE } ?: server.countryCode
+                server.copy(name = name, countryCode = resolvedCode)
+            }
         }
     }
 

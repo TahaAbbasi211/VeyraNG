@@ -10,8 +10,11 @@ import com.veyra.vpn.data.subscription.ImportInput
 import com.veyra.vpn.domain.model.CountryResolver
 import com.veyra.vpn.domain.model.Server
 import com.veyra.vpn.domain.model.ServerOrigin
+import com.veyra.vpn.domain.model.ServerSelector
+import com.veyra.vpn.domain.model.ServerSwitchPolicy
 import com.veyra.vpn.domain.repository.ServerRepository
 import com.veyra.vpn.domain.repository.SubscriptionImportResult
+import com.veyra.vpn.domain.repository.VpnController
 import com.veyra.vpn.ui.common.countryDisplayName
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,6 +47,7 @@ data class ServersUiState(
 @SuppressLint("StaticFieldLeak") // Koin supplies the application context.
 class ServersViewModel(
     private val serverRepository: ServerRepository,
+    private val vpnController: VpnController,
     private val context: Context,
 ) : ViewModel() {
 
@@ -125,11 +129,19 @@ class ServersViewModel(
     }
 
     fun selectServer(serverId: String) {
+        val target = serverRepository.servers.value.firstOrNull { it.id == serverId }
         serverRepository.selectServer(serverId)
+        if (target != null && ServerSwitchPolicy.shouldSwitch(vpnController.connection.value, target)) {
+            vpnController.connect(target)
+        }
     }
 
     fun selectAuto() {
         serverRepository.selectAuto()
+        val target = ServerSelector.bestServer(serverRepository.servers.value)
+        if (target != null && ServerSwitchPolicy.shouldSwitch(vpnController.connection.value, target)) {
+            vpnController.connect(target)
+        }
     }
 
     fun testAll() {

@@ -4,6 +4,7 @@ import android.content.Context
 import com.veyra.vpn.data.vpn.VpnRuntime
 import com.veyra.vpn.domain.model.LogEvent
 import com.veyra.vpn.domain.model.Server
+import com.veyra.vpn.domain.model.ServerSwitchPolicy
 import com.veyra.vpn.domain.model.VpnConnection
 import com.veyra.vpn.domain.model.VpnPhase
 import com.veyra.vpn.domain.repository.LogRepository
@@ -26,9 +27,11 @@ class VpnControllerImpl(
     init {
         scope.launch {
             var previous = VpnPhase.DISCONNECTED
+            var previousServerId: String? = null
             VpnRuntime.connection.collect { state ->
                 when {
-                    state.phase == VpnPhase.CONNECTED && previous != VpnPhase.CONNECTED ->
+                    state.phase == VpnPhase.CONNECTED &&
+                        (previous != VpnPhase.CONNECTED || previousServerId != state.server?.id) ->
                         logs.record(LogEvent.CONNECTED, state.server?.name)
                     state.phase == VpnPhase.DISCONNECTED &&
                         (previous == VpnPhase.CONNECTED || previous == VpnPhase.DISCONNECTING) ->
@@ -37,13 +40,14 @@ class VpnControllerImpl(
                         logs.record(LogEvent.DISCONNECTED, state.server?.name)
                 }
                 previous = state.phase
+                previousServerId = state.server?.id
             }
         }
     }
 
     override fun connect(server: Server) {
-        val phase = VpnRuntime.connection.value.phase
-        if (phase == VpnPhase.CONNECTING || phase == VpnPhase.CONNECTED || phase == VpnPhase.DISCONNECTING) {
+        val current = VpnRuntime.connection.value
+        if (!ServerSwitchPolicy.canAcceptConnect(current, server)) {
             return
         }
         VpnRuntime.connecting(server)

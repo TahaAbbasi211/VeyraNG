@@ -128,7 +128,7 @@ fun HomeScreen(
 
     // Session clock ticks once a second while connected.
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(state.phase) {
+    LaunchedEffect(state.phase, state.connectedAtMillis) {
         while (state.phase == VpnPhase.CONNECTED) {
             nowMillis = System.currentTimeMillis()
             delay(1_000L)
