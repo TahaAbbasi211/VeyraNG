@@ -5,7 +5,7 @@ All notable changes to **Veyra** (**VeyraNG**) are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 uses semantic-style versioning starting from `0.1`.
 
-## [Unreleased]
+## [0.2] - 2026-12-07
 
 ### Fixed
 - **Quick Settings Tile long-press (`QS_TILE_PREFERENCES`)**: Long-pressing the Veyra Quick
@@ -26,10 +26,19 @@ uses semantic-style versioning starting from `0.1`.
   and 3D globe pins/focus work across all countries, including the Southern Hemisphere.
 - **Existing stored server recovery**: Previously saved `"ZZ"` server entries resolve their
   country code dynamically for display, search, grouping, and 3D globe focus.
+- **Center power dial VPN consent**: `MainShell`'s center power button now checks
+  `VpnService.prepare` via `VpnTogglePolicy` before connecting, matching the Home status card.
+- **Reconnect after error**: Selecting another server after a failed connection now connects to
+  and displays the newly selected server (`HomeConnectionPolicy`).
+- **Manual server search**: Search filtering in `ServersViewModel` now applies to manual servers
+  alongside subscription groups (`ServerSearchFilter`).
+- **Quick Settings tile disconnected subtitle**: Shows localized `"Not connected"` /
+  `"متصل نیستید"` when disconnected with servers configured instead of `"Add a server"`.
 
 ### Added
-- Unit test suites for `CountryResolver` (`CountryResolverTest`) and Quick Settings preference
-  intent routing (`TileStateMapperTest`).
+- Unit test suites for `CountryResolver` (`CountryResolverTest`), Quick Settings preference
+  intent routing (`TileStateMapperTest`), `VpnTogglePolicy`, `HomeConnectionPolicy`, and
+  `ServerSearchFilter`.
 - Persian documentation in [README.fa.md](README.fa.md) linked from [README.md](README.md).
 - GitHub Actions CI workflow (`.github/workflows/android-ci.yml`) running `testDebugUnitTest`,
   `lintDebug`, and `assembleDebug` on JDK 21 with Gradle caching.
@@ -39,6 +48,11 @@ uses semantic-style versioning starting from `0.1`.
 - Cleaned up [README.md](README.md) by replacing local machine paths with placeholders,
   updating the project layout, removing the duplicate TUIC bullet, and clarifying the
   `Veyra` (app) vs `VeyraNG` (repository) naming.
+- Removed the obsolete `settings_device_bound` activation banner from `SettingsScreen`.
+- Replaced local machine paths in `scripts/` and [docs/RELEASE.md](docs/RELEASE.md) with
+  environment variables and placeholders.
+- Purged legacy unlinked screenshots (`before/`, `after-fa/`, `after-light/`) and replaced
+  `docs/screenshots/after/03-servers.png` with a sanitized demo screenshot.
 
 ## [0.1] - 2026-11-30
 
