@@ -189,4 +189,31 @@ class CountryResolverTest {
         assertTrue(CountryResolver.matchesQuery("DE", "de"))
         assertFalse(CountryResolver.matchesQuery("ZZ", "de"))
     }
+
+    @Test
+    fun `numbered iso codes and full country names resolve while prose and units stay guarded`() {
+        assertEquals("BE", CountryResolver.resolveCode("BE 1"))
+        assertEquals("IT", CountryResolver.resolveCode("IT 2"))
+        assertEquals("AT", CountryResolver.resolveCode("AT 01"))
+        assertEquals("NO", CountryResolver.resolveCode("NO 3 | Fast"))
+        assertEquals("TR", CountryResolver.resolveCode("Turkey 1"))
+        assertEquals("AL", CountryResolver.resolveCode("Albania 2"))
+        assertEquals("AZ", CountryResolver.resolveCode("Azerbaijan 1"))
+        assertEquals("BG", CountryResolver.resolveCode("Bulgaria 1"))
+        assertEquals("AE", CountryResolver.resolveCode("UAE 1"))
+        assertEquals("GB", CountryResolver.resolveCode("UK 1"))
+
+        assertNull(CountryResolver.resolve("In 2 hours"))
+        assertNull(CountryResolver.resolve("AT 5pm"))
+        assertNull(CountryResolver.resolve("IN 100GB"))
+    }
+
+    @Test
+    fun `stripLeadingFlagEmoji removes flag prefix cleanly without emptying flag-only names`() {
+        assertEquals("Turkey 1", CountryResolver.stripLeadingFlagEmoji("🇹🇷 Turkey 1"))
+        assertEquals("Berlin", CountryResolver.stripLeadingFlagEmoji("🇩🇪 - Berlin"))
+        assertEquals("Netherlands 1", CountryResolver.stripLeadingFlagEmoji("Netherlands 1"))
+        assertEquals("🇫🇷", CountryResolver.stripLeadingFlagEmoji("🇫🇷"))
+        assertEquals("", CountryResolver.stripLeadingFlagEmoji("   "))
+    }
 }

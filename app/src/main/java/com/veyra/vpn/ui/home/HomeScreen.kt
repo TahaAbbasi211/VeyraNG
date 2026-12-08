@@ -325,6 +325,8 @@ fun HomeScreen(
                     connected = connected,
                     connecting = state.phase == VpnPhase.CONNECTING,
                     size = 264.dp,
+                    availableCountryCodes = state.availableCountryCodes,
+                    onSelectCountry = viewModel::selectCountry,
                 )
             }
             Spacer(Modifier.height(12.dp))

@@ -304,6 +304,65 @@ object CountryResolver {
         return if (persian) country.nameFa else country.nameEn
     }
 
+    /**
+     * Strips leading flag emoji(s) (and immediate separator/spaces after them) for clean display
+     * next to a dedicated visual flag badge. Falls back to the trimmed original if nothing remains.
+     */
+    fun stripLeadingFlagEmoji(name: String): String {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return trimmed
+        var i = 0
+        var strippedAny = false
+        while (i < trimmed.length) {
+            val cp = Character.codePointAt(trimmed, i)
+            val cpLen = Character.charCount(cp)
+            if (cp in RI_START..RI_END) {
+                val nextIdx = i + cpLen
+                if (nextIdx < trimmed.length) {
+                    val cp2 = Character.codePointAt(trimmed, nextIdx)
+                    if (cp2 in RI_START..RI_END) {
+                        i = nextIdx + Character.charCount(cp2)
+                        strippedAny = true
+                        while (i < trimmed.length && trimmed[i].isWhitespace()) i++
+                        continue
+                    }
+                }
+                break
+            } else if (cp == BLACK_FLAG) {
+                var j = i + cpLen
+                var sawTag = false
+                while (j < trimmed.length) {
+                    val tCp = Character.codePointAt(trimmed, j)
+                    val tLen = Character.charCount(tCp)
+                    if (tCp in 0xE0020..0xE007E) {
+                        sawTag = true
+                        j += tLen
+                    } else if (tCp == 0xE007F) {
+                        j += tLen
+                        break
+                    } else {
+                        break
+                    }
+                }
+                if (sawTag) {
+                    i = j
+                    strippedAny = true
+                    while (i < trimmed.length && trimmed[i].isWhitespace()) i++
+                    continue
+                }
+                break
+            } else {
+                break
+            }
+        }
+        if (!strippedAny) return trimmed
+        while (i < trimmed.length && (trimmed[i].isWhitespace() || trimmed[i] == '|' || trimmed[i] == '-' || trimmed[i] == '•')) {
+            i++
+        }
+        val remainder = trimmed.substring(i).trim()
+        return remainder.ifEmpty { trimmed }
+    }
+
     fun matchesQuery(code: String?, query: String): Boolean {
         val country = byCode(code) ?: return false
         val trimmed = query.trim()
@@ -394,8 +453,10 @@ object CountryResolver {
             val bracketed = isBracketedToken(input, start, end)
             val followedByDigits = end < input.length && input[end].isDigit()
             val followedByDelimAndDigits = isFollowedByDelimAndDigit(input, end)
+            val followedBySpaceAndNumber = isFollowedBySpaceAndPureNumber(input, end)
             val atStartWithStrongDelim = isAtStartWithStrongDelim(input, start, end)
-            val structured = bracketed || followedByDigits || followedByDelimAndDigits || atStartWithStrongDelim
+            val structured = bracketed || followedByDigits || followedByDelimAndDigits ||
+                followedBySpaceAndNumber || atStartWithStrongDelim
             val isAllUpper = raw == upper
 
             val accepted = when {
@@ -437,6 +498,22 @@ object CountryResolver {
         right++
         while (right < input.length && input[right].isWhitespace()) right++
         return right < input.length && isAsciiOrPersianDigit(input[right])
+    }
+
+    private fun isFollowedBySpaceAndPureNumber(input: String, end: Int): Boolean {
+        var right = end
+        var sawSpace = false
+        while (right < input.length && input[right].isWhitespace()) {
+            sawSpace = true
+            right++
+        }
+        if (!sawSpace || right >= input.length || !isAsciiOrPersianDigit(input[right])) return false
+        while (right < input.length && isAsciiOrPersianDigit(input[right])) {
+            right++
+        }
+        if (right == input.length) return true
+        if (input[right].isLetter()) return false
+        return true
     }
 
     private fun isAtStartWithStrongDelim(input: String, start: Int, end: Int): Boolean {

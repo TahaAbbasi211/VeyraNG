@@ -2,8 +2,11 @@ package com.veyra.vpn.ui.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.veyra.vpn.domain.model.CountryResolver
 import com.veyra.vpn.domain.model.HomeConnectionPolicy
 import com.veyra.vpn.domain.model.Server
+import com.veyra.vpn.domain.model.ServerSelector
+import com.veyra.vpn.domain.model.ServerSwitchPolicy
 import com.veyra.vpn.domain.model.SubscriptionInfo
 import com.veyra.vpn.domain.model.VpnConnection
 import com.veyra.vpn.domain.model.VpnErrorCategory
@@ -31,6 +34,7 @@ data class HomeUiState(
     val errorCategory: VpnErrorCategory = VpnErrorCategory.OTHER,
     val connectedAtMillis: Long? = null,
     val serversReady: Int = 0,
+    val availableCountryCodes: List<String> = emptyList(),
     val sessionBytes: Long = 0,
 )
 
@@ -48,6 +52,7 @@ class HomeViewModel(
         val isAuto: Boolean,
         val info: SubscriptionInfo?,
         val serversReady: Int,
+        val availableCountryCodes: List<String>,
     )
 
     private val baseState = combine(
@@ -57,12 +62,19 @@ class HomeViewModel(
         serverRepository.subscriptionInfo,
         serverRepository.servers,
     ) { selectedServer, isAuto, connection, info, servers ->
+        val usableServers = servers.filter { it.unsupportedReason == null }
+        val countryCodes = usableServers.asSequence()
+            .map { CountryResolver.effectiveCode(it.countryCode, it.name) }
+            .filter { CountryResolver.byCode(it) != null }
+            .distinct()
+            .toList()
         BaseState(
             connection = connection,
             server = HomeConnectionPolicy.displayServer(connection, selectedServer),
             isAuto = isAuto,
             info = info,
-            serversReady = servers.count { it.unsupportedReason == null },
+            serversReady = usableServers.size,
+            availableCountryCodes = countryCodes,
         )
     }
 
@@ -84,6 +96,7 @@ class HomeViewModel(
             errorCategory = base.connection.errorCategory,
             connectedAtMillis = base.connection.connectedAtMillis,
             serversReady = base.serversReady,
+            availableCountryCodes = base.availableCountryCodes,
             sessionBytes = bytes,
         )
     }.stateIn(
@@ -131,6 +144,19 @@ class HomeViewModel(
                 }
             }
             VpnPhase.CONNECTING, VpnPhase.DISCONNECTING -> Unit
+        }
+    }
+
+    fun selectCountry(countryCode: String) {
+        val normalized = CountryResolver.byCode(countryCode)?.code ?: return
+        val usableInCountry = serverRepository.servers.value.filter { server ->
+            server.unsupportedReason == null &&
+                CountryResolver.effectiveCode(server.countryCode, server.name) == normalized
+        }
+        val target = ServerSelector.bestServer(usableInCountry) ?: return
+        serverRepository.selectServer(target.id)
+        if (ServerSwitchPolicy.shouldSwitch(vpnController.connection.value, target)) {
+            vpnController.connect(target)
         }
     }
 

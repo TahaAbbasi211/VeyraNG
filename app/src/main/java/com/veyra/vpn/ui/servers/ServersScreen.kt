@@ -16,17 +16,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -35,8 +33,6 @@ import androidx.compose.material.icons.rounded.DriveFileRenameOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Link
-import androidx.compose.material.icons.rounded.NetworkCheck
-import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Tune
@@ -86,10 +82,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.veyra.vpn.R
 import com.veyra.vpn.domain.model.CountryResolver
 import com.veyra.vpn.domain.model.Server
-import com.veyra.vpn.ui.common.formatNumber
-import com.veyra.vpn.ui.common.localizedCountryName
+import com.veyra.vpn.domain.model.ServerAutoPingPolicy
+import com.veyra.vpn.ui.components.CountryFlag
 import com.veyra.vpn.ui.components.EmptyState
-import com.veyra.vpn.ui.components.InfoBanner
 import com.veyra.vpn.ui.components.LatencyChip
 import com.veyra.vpn.ui.components.PrimaryButton
 import com.veyra.vpn.ui.components.SectionHeader
@@ -98,12 +93,11 @@ import com.veyra.vpn.ui.components.SettingsGroup
 import com.veyra.vpn.ui.components.SettingsRow
 import com.veyra.vpn.ui.components.VeyraCard
 import com.veyra.vpn.ui.components.VeyraSearchField
-import com.veyra.vpn.ui.components.neuInsetCircle
+import com.veyra.vpn.ui.components.neuInset
 import com.veyra.vpn.ui.components.neuRaised
 import com.veyra.vpn.ui.theme.AccentIdle
 import com.veyra.vpn.ui.theme.AccentIdleDeep
 import com.veyra.vpn.ui.theme.Dimens
-import com.veyra.vpn.ui.theme.LocalPersianDigits
 import com.veyra.vpn.ui.theme.VeyraTheme
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
@@ -115,7 +109,6 @@ fun ServersScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val colors = VeyraTheme.colors
-    val persianDigits = LocalPersianDigits.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -136,6 +129,12 @@ fun ServersScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
+        LaunchedEffect(Unit) {
+            viewModel.onServersScreenEntered()
+        }
+        LaunchedEffect(state.totalServerCount) {
+            if (state.totalServerCount > 0) viewModel.onServersScreenEntered()
+        }
         LaunchedEffect(state.subscriptionUrl) {
             state.subscriptionUrl?.takeIf { it.isNotBlank() }?.let { subscriptionInput = it }
         }
@@ -150,10 +149,10 @@ fun ServersScreen(
             contentPadding = PaddingValues(
                 start = Dimens.ScreenPadding,
                 end = Dimens.ScreenPadding,
-                top = 10.dp,
+                top = 8.dp,
                 bottom = 132.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp),
         ) {
             item {
                 Row(
@@ -211,20 +210,10 @@ fun ServersScreen(
                 }
             }
 
-            if (state.isTesting) {
-                item {
-                    InfoBanner(
-                        text = stringResource(R.string.servers_testing_wait),
-                        icon = Icons.Rounded.NetworkCheck,
-                        tone = AccentIdle,
-                    )
-                }
-            }
-
             if (state.totalServerCount > 0) {
                 item {
                     SectionHeader(text = stringResource(R.string.servers_recommended))
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(6.dp))
                     AutoServerCard(
                         selected = state.isAuto,
                         onClick = viewModel::selectAuto,
@@ -261,7 +250,7 @@ fun ServersScreen(
                 }
             }
 
-            if (state.groups.isEmpty() && state.manualServers.isEmpty()) {
+            if (state.servers.isEmpty() && state.manualServers.isEmpty()) {
                 item {
                     if (state.totalServerCount == 0 && state.query.isBlank()) {
                         EmptyState(
@@ -277,66 +266,24 @@ fun ServersScreen(
                         )
                     }
                 }
-            } else {
-                state.groups.forEach { group ->
-                    item(key = "header-${group.countryCode}") {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                val groupFlag = CountryResolver.flagEmoji(group.countryCode)
-                                if (groupFlag.isNotBlank()) {
-                                    Text(
-                                        text = groupFlag,
-                                        style = MaterialTheme.typography.titleSmall,
-                                    )
-                                } else {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Public,
-                                        contentDescription = null,
-                                        tint = colors.textMuted,
-                                        modifier = Modifier.size(16.dp),
-                                    )
-                                }
-                                Text(
-                                    text = localizedCountryName(group.countryCode),
-                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                                    color = colors.textSecondary,
-                                )
-                                if (group.countryCode != CountryResolver.UNKNOWN_CODE) {
-                                    Text(
-                                        text = group.countryCode,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = colors.textMuted,
-                                    )
-                                }
+            } else if (state.servers.isNotEmpty()) {
+                item {
+                    SectionHeader(
+                        text = stringResource(R.string.servers_your_servers),
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+                items(state.servers, key = { it.id }) { server ->
+                    ServerCard(
+                        server = server,
+                        selected = server.id == state.selectedServerId,
+                        isTesting = state.isTesting,
+                        onClick = {
+                            if (server.unsupportedReason == null) {
+                                viewModel.selectServer(server.id)
                             }
-                            Text(
-                                text = formatNumber(group.servers.size.toLong(), persianDigits),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = colors.textMuted,
-                            )
-                        }
-                    }
-                    items(group.servers, key = { it.id }) { server ->
-                        ServerCard(
-                            server = server,
-                            selected = server.id == state.selectedServerId,
-                            isTesting = state.isTesting,
-                            onClick = {
-                                if (server.unsupportedReason == null) {
-                                    viewModel.selectServer(server.id)
-                                }
-                            },
-                        )
-                    }
+                        },
+                    )
                 }
             }
 
@@ -499,97 +446,89 @@ private fun ManualServerCard(
     onCopyLink: () -> Unit,
 ) {
     val colors = VeyraTheme.colors
-    VeyraCard(
-        cornerRadius = 20.dp,
-        elevation = 6.dp,
-        borderColor = if (selected) AccentIdle.copy(alpha = 0.72f) else null,
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+    val effectiveCode = CountryResolver.effectiveCode(server.countryCode, server.name)
+    val surfaceMod = if (selected) {
+        Modifier
+            .fillMaxWidth()
+            .neuInset(cornerRadius = 18.dp, depth = 3.5.dp)
+    } else {
+        Modifier
+            .fillMaxWidth()
+            .neuRaised(cornerRadius = 18.dp, elevation = 5.dp)
+    }
+    Row(
+        modifier = surfaceMod
+            .clip(RoundedCornerShape(18.dp))
+            .selectable(
+                selected = selected,
+                enabled = server.unsupportedReason == null,
+                role = Role.RadioButton,
+                onClick = onSelect,
+            )
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .selectable(
-                    selected = selected,
-                    enabled = server.unsupportedReason == null,
-                    role = Role.RadioButton,
-                    onClick = onSelect,
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            val effectiveCode = CountryResolver.effectiveCode(server.countryCode, server.name)
-            val flag = CountryResolver.flagEmoji(effectiveCode)
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .neuRaised(cornerRadius = 12.dp, elevation = 3.5.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (flag.isNotBlank()) {
-                    Text(
-                        text = flag,
-                        style = MaterialTheme.typography.titleMedium,
-                    )
+        CountryFlag(
+            countryCode = effectiveCode,
+            width = 34.dp,
+            height = 23.dp,
+            cornerRadius = 5.dp,
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = CountryResolver.stripLeadingFlagEmoji(server.name),
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = if (selected) {
+                    if (VeyraTheme.isDark) AccentIdle else AccentIdleDeep
                 } else {
-                    Icon(
-                        imageVector = Icons.Rounded.Public,
-                        contentDescription = null,
-                        tint = if (server.isHealthy) colors.textSecondary else colors.danger,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = server.name,
-                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = when {
-                        server.unsupportedReason != null -> stringResource(R.string.servers_unsupported)
-                        else -> "${server.city} · ${server.protocol.name}"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (server.isHealthy) colors.textMuted else colors.danger,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            IconButton(onClick = onEdit, modifier = Modifier.size(34.dp)) {
-                Icon(
-                    imageVector = Icons.Rounded.Edit,
-                    contentDescription = stringResource(R.string.mf_title_edit),
-                    tint = colors.textSecondary,
-                    modifier = Modifier.size(17.dp),
-                )
-            }
-            IconButton(onClick = onCopyLink, modifier = Modifier.size(34.dp)) {
-                Icon(
-                    imageVector = Icons.Rounded.ContentCopy,
-                    contentDescription = stringResource(R.string.servers_copy_link),
-                    tint = colors.textSecondary,
-                    modifier = Modifier.size(17.dp),
-                )
-            }
-            IconButton(onClick = onRename, modifier = Modifier.size(34.dp)) {
-                Icon(
-                    imageVector = Icons.Rounded.DriveFileRenameOutline,
-                    contentDescription = stringResource(R.string.servers_rename),
-                    tint = colors.textSecondary,
-                    modifier = Modifier.size(17.dp),
-                )
-            }
-            IconButton(onClick = onDelete, modifier = Modifier.size(34.dp)) {
-                Icon(
-                    imageVector = Icons.Rounded.DeleteOutline,
-                    contentDescription = stringResource(R.string.servers_delete),
-                    tint = colors.danger,
-                    modifier = Modifier.size(17.dp),
-                )
-            }
+                    colors.textPrimary
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = when {
+                    server.unsupportedReason != null -> stringResource(R.string.servers_unsupported)
+                    else -> "${server.city} · ${server.protocol.name}"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = if (server.isHealthy) colors.textMuted else colors.danger,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        IconButton(onClick = onEdit, modifier = Modifier.size(32.dp)) {
+            Icon(
+                imageVector = Icons.Rounded.Edit,
+                contentDescription = stringResource(R.string.mf_title_edit),
+                tint = colors.textSecondary,
+                modifier = Modifier.size(16.dp),
+            )
+        }
+        IconButton(onClick = onCopyLink, modifier = Modifier.size(32.dp)) {
+            Icon(
+                imageVector = Icons.Rounded.ContentCopy,
+                contentDescription = stringResource(R.string.servers_copy_link),
+                tint = colors.textSecondary,
+                modifier = Modifier.size(16.dp),
+            )
+        }
+        IconButton(onClick = onRename, modifier = Modifier.size(32.dp)) {
+            Icon(
+                imageVector = Icons.Rounded.DriveFileRenameOutline,
+                contentDescription = stringResource(R.string.servers_rename),
+                tint = colors.textSecondary,
+                modifier = Modifier.size(16.dp),
+            )
+        }
+        IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
+            Icon(
+                imageVector = Icons.Rounded.DeleteOutline,
+                contentDescription = stringResource(R.string.servers_delete),
+                tint = colors.danger,
+                modifier = Modifier.size(16.dp),
+            )
         }
     }
 }
@@ -926,50 +865,65 @@ private fun AutoServerCard(
     onClick: () -> Unit,
 ) {
     val colors = VeyraTheme.colors
-    VeyraCard(
-        onClick = onClick,
-        cornerRadius = 22.dp,
-        elevation = 7.dp,
-        borderColor = if (selected) AccentIdle.copy(alpha = 0.68f) else null,
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+    val selectedTint = if (VeyraTheme.isDark) AccentIdle else AccentIdleDeep
+    val shape = RoundedCornerShape(18.dp)
+    val surfaceMod = if (selected) {
+        Modifier
+            .fillMaxWidth()
+            .neuInset(cornerRadius = 18.dp, depth = 3.5.dp)
+    } else {
+        Modifier
+            .fillMaxWidth()
+            .neuRaised(cornerRadius = 18.dp, elevation = 5.dp)
+    }
+    Row(
+        modifier = surfaceMod
+            .clip(shape)
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(13.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(
-                        Brush.linearGradient(
-                            listOf(AccentIdle, AccentIdleDeep),
-                        ),
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(
+                    Brush.linearGradient(
+                        listOf(AccentIdle, AccentIdleDeep),
                     ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.AutoAwesome,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(21.dp),
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.servers_auto_title),
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = if (selected) AccentIdle else colors.textPrimary,
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = stringResource(R.string.servers_auto_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textSecondary,
-                )
-            }
-            SelectionIndicator(selected = selected)
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.AutoAwesome,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(19.dp),
+            )
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.servers_auto_title),
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = if (selected) selectedTint else colors.textPrimary,
+            )
+            Spacer(Modifier.height(1.dp))
+            Text(
+                text = stringResource(R.string.servers_auto_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (selected) {
+            Icon(
+                imageVector = Icons.Rounded.CheckCircleOutline,
+                contentDescription = stringResource(R.string.servers_selected),
+                tint = selectedTint,
+                modifier = Modifier.size(20.dp),
+            )
         }
     }
 }
@@ -982,128 +936,86 @@ private fun ServerCard(
     onClick: () -> Unit,
 ) {
     val colors = VeyraTheme.colors
+    val selectedTint = if (VeyraTheme.isDark) AccentIdle else AccentIdleDeep
+    val effectiveCode = CountryResolver.effectiveCode(server.countryCode, server.name)
+    val displayName = CountryResolver.stripLeadingFlagEmoji(server.name)
     val rowDescription = stringResource(
         if (selected) R.string.cd_server_selected else R.string.cd_server_row,
-        server.name,
+        displayName,
     )
-    VeyraCard(
-        cornerRadius = 20.dp,
-        elevation = 6.dp,
-        borderColor = if (selected) AccentIdle.copy(alpha = 0.72f) else null,
-        contentPadding = PaddingValues(0.dp),
+    val shape = RoundedCornerShape(18.dp)
+    val surfaceMod = if (selected) {
+        Modifier
+            .fillMaxWidth()
+            .neuInset(cornerRadius = 18.dp, depth = 3.5.dp)
+    } else {
+        Modifier
+            .fillMaxWidth()
+            .neuRaised(cornerRadius = 18.dp, elevation = 5.dp)
+    }
+    Row(
+        modifier = surfaceMod
+            .clip(shape)
+            .selectable(
+                selected = selected,
+                enabled = server.unsupportedReason == null,
+                role = Role.RadioButton,
+                onClick = onClick,
+            )
+            .semantics { contentDescription = rowDescription }
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        CountryFlag(
+            countryCode = effectiveCode,
+            width = 34.dp,
+            height = 23.dp,
+            cornerRadius = 5.dp,
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = displayName,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = when {
+                    server.unsupportedReason != null -> colors.danger
+                    selected -> selectedTint
+                    else -> colors.textPrimary
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (server.unsupportedReason != null) {
+                Text(
+                    text = stringResource(R.string.servers_unsupported),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.danger,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .selectable(
-                    selected = selected,
-                    enabled = server.unsupportedReason == null,
-                    role = Role.RadioButton,
-                    onClick = onClick,
-                )
-                .semantics { contentDescription = rowDescription }
-                .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            val effectiveCode = CountryResolver.effectiveCode(server.countryCode, server.name)
-            val flag = CountryResolver.flagEmoji(effectiveCode)
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .neuRaised(cornerRadius = 12.dp, elevation = 3.5.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (flag.isNotBlank()) {
-                    Text(
-                        text = flag,
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Rounded.Public,
-                        contentDescription = null,
-                        tint = colors.textSecondary,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = server.name,
-                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(2.dp))
-                val countryLabel = localizedCountryName(effectiveCode)
-                Text(
-                    text = when {
-                        server.unsupportedReason != null -> stringResource(R.string.servers_unsupported)
-                        else -> "$countryLabel · ${server.protocol.name}"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (server.isHealthy) colors.textMuted else colors.danger,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (isTesting && server.latencyMs == null) {
+            if (isTesting && ServerAutoPingPolicy.isTestable(server)) {
                 CircularProgressIndicator(
-                    modifier = Modifier.size(18.dp),
-                    strokeWidth = 2.dp,
+                    modifier = Modifier.size(16.dp),
+                    strokeWidth = 1.8.dp,
                     color = AccentIdle,
                 )
-            } else {
-                Column(horizontalAlignment = Alignment.End) {
-                    LatencyChip(latencyMs = server.latencyMs)
-                    if (selected) {
-                        Spacer(Modifier.height(3.dp))
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(3.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Check,
-                                contentDescription = null,
-                                tint = AccentIdle,
-                                modifier = Modifier.size(13.dp),
-                            )
-                            Text(
-                                text = stringResource(R.string.servers_selected),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = AccentIdle,
-                            )
-                        }
-                    }
-                }
+            } else if (server.latencyMs != null || !server.isHealthy) {
+                LatencyChip(latencyMs = server.latencyMs)
+            }
+            if (selected) {
+                Icon(
+                    imageVector = Icons.Rounded.CheckCircleOutline,
+                    contentDescription = stringResource(R.string.servers_selected),
+                    tint = selectedTint,
+                    modifier = Modifier.size(20.dp),
+                )
             }
         }
-    }
-}
-
-@Composable
-private fun SelectionIndicator(selected: Boolean) {
-    if (selected) {
-        Box(
-            modifier = Modifier
-                .size(24.dp)
-                .background(AccentIdle, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Check,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(14.dp),
-            )
-        }
-    } else {
-        Box(
-            modifier = Modifier
-                .size(24.dp)
-                .neuInsetCircle(depth = 3.dp),
-        )
     }
 }

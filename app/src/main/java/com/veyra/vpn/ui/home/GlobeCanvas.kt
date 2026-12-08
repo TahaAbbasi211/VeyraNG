@@ -9,6 +9,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -16,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -34,7 +36,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.veyra.vpn.domain.model.CountryResolver
+import com.veyra.vpn.domain.model.GlobeCountryInput
+import com.veyra.vpn.domain.model.GlobeMarkerLayout
+import com.veyra.vpn.domain.model.ProjectedGlobeFlag
 import com.veyra.vpn.ui.common.isPersianLocale
+import com.veyra.vpn.ui.components.FlagRenderer
 import com.veyra.vpn.ui.components.neuInsetCircle
 import com.veyra.vpn.ui.theme.AccentConnected
 import com.veyra.vpn.ui.theme.AccentIdle
@@ -61,6 +67,8 @@ fun GlobeCanvas(
     modifier: Modifier = Modifier,
     connecting: Boolean = false,
     size: Dp = 264.dp,
+    availableCountryCodes: List<String> = emptyList(),
+    onSelectCountry: ((String) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val colors = VeyraTheme.colors
@@ -70,6 +78,7 @@ fun GlobeCanvas(
     val countryLabel = remember(country?.code, isPersian) {
         country?.let { CountryResolver.displayName(it.code, isPersian) } ?: ""
     }
+    val currentOnSelectCountry by rememberUpdatedState(onSelectCountry)
 
     var cloud by remember { mutableStateOf(GlobeMask.dotCloud()) }
     LaunchedEffect(Unit) {
@@ -80,8 +89,24 @@ fun GlobeCanvas(
     }
 
     val highlightCos = remember { cos(Math.toRadians(5.2)).toFloat() }
+    val availableHighlightCos = remember { cos(Math.toRadians(3.8)).toFloat() }
     val countryVec = remember(country?.code) {
         country?.let { GlobeMask.countryUnitVector(it.lat, it.lon) }
+    }
+    val markerInputs = remember(availableCountryCodes, country?.code) {
+        val seen = LinkedHashSet<String>()
+        val list = ArrayList<GlobeCountryInput>(availableCountryCodes.size + 1)
+        availableCountryCodes.forEach { raw ->
+            GlobeCountryInput.fromCode(raw)?.let { input ->
+                if (seen.add(input.code)) list += input
+            }
+        }
+        country?.let { selected ->
+            if (seen.add(selected.code)) {
+                GlobeCountryInput.fromCode(selected.code)?.let { list += it }
+            }
+        }
+        list
     }
     val highlighted = remember(cloud, country?.code) {
         val vec = countryVec
@@ -91,6 +116,20 @@ fun GlobeCanvas(
             } else {
                 val dot = cloud.x[i] * vec[0] + cloud.y[i] * vec[1] + cloud.z[i] * vec[2]
                 dot >= highlightCos
+            }
+        }
+    }
+    val availableHighlighted = remember(cloud, markerInputs, country?.code) {
+        val selectedCode = country?.code
+        val others = markerInputs.filter { it.code != selectedCode }
+        BooleanArray(cloud.count) { i ->
+            if (others.isEmpty() || highlighted[i]) {
+                false
+            } else {
+                others.any { m ->
+                    val dot = cloud.x[i] * m.x + cloud.y[i] * m.y + cloud.z[i] * m.z
+                    dot >= availableHighlightCos
+                }
             }
         }
     }
@@ -111,7 +150,7 @@ fun GlobeCanvas(
     var velLon by remember { mutableFloatStateOf(0f) }
 
     val sphereFraction by animateFloatAsState(
-        targetValue = if (connected) 0.94f else 0.86f,
+        targetValue = if (connected) 0.90f else 0.86f,
         animationSpec = tween(durationMillis = 600, easing = FastOutSlowInEasing),
         label = "globeZoom",
     )
@@ -207,11 +246,16 @@ fun GlobeCanvas(
             strokeJoin = android.graphics.Paint.Join.ROUND
         }
     }
-    val flagPaint = remember {
+    val bitmapPaint = remember {
         android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-            textAlign = android.graphics.Paint.Align.LEFT
+            isFilterBitmap = true
         }
     }
+    val flagDestRect = remember { android.graphics.RectF() }
+    val flagShadowRect = remember { android.graphics.RectF() }
+    val flagShadowColor = if (isDark) Color(0x55040812) else Color(0x280F172A)
+    val poleColor = if (isDark) Color(0xFF94A3B8) else Color(0xFF7B8FA8)
+    val latestFlags = remember { ArrayList<ProjectedGlobeFlag>() }
     val clipCirclePath = remember { Path() }
     val pinPath = remember { Path() }
 
@@ -219,6 +263,14 @@ fun GlobeCanvas(
         modifier = modifier
             .size(size)
             .neuInsetCircle(depth = 8.dp)
+            .pointerInput(Unit) {
+                detectTapGestures { offset ->
+                    val hit = GlobeMarkerLayout.hitTest(latestFlags, offset.x, offset.y)
+                    if (hit != null) {
+                        currentOnSelectCountry?.invoke(hit)
+                    }
+                }
+            }
             .pointerInput(Unit) {
                 detectDragGestures(
                     onDragStart = {
@@ -355,23 +407,85 @@ fun GlobeCanvas(
             val py = center.y - y2 * drawScale
             val depthFactor = z2.pow(0.6f).coerceIn(0f, 1f)
             val isHot = highlighted[i]
-            val dotR = baseDotR * (0.58f + 0.56f * depthFactor) * (if (isHot) 1.28f else 1f)
-            val alpha = if (isHot) {
-                (0.45f + 0.52f * depthFactor).coerceIn(0f, 1f)
-            } else {
-                (0.18f + 0.72f * depthFactor).coerceIn(0.15f, 0.90f)
+            val isAvail = !isHot && availableHighlighted[i]
+            val dotR = baseDotR * (0.58f + 0.56f * depthFactor) * when {
+                isHot -> 1.28f
+                isAvail -> 1.12f
+                else -> 1f
+            }
+            val dotBaseColor = when {
+                isHot -> highlightColor
+                isAvail -> AccentIdle
+                else -> landColor
+            }
+            val alpha = when {
+                isHot -> (0.45f + 0.52f * depthFactor).coerceIn(0f, 1f)
+                isAvail -> (0.30f + 0.36f * depthFactor).coerceIn(0f, 1f)
+                else -> (0.18f + 0.72f * depthFactor).coerceIn(0.15f, 0.90f)
             }
             drawCircle(
-                color = (if (isHot) highlightColor else landColor).copy(alpha = alpha),
+                color = dotBaseColor.copy(alpha = alpha),
                 radius = dotR,
                 center = Offset(px, py),
             )
         }
 
-        // Country teardrop pin + label / flag
+        // All available server countries as crisp flags on radial flagpoles
+        val projectedFlags = GlobeMarkerLayout.layout(
+            countries = markerInputs,
+            selectedCode = country?.code,
+            centerX = center.x,
+            centerY = center.y,
+            sphereRadius = sphereR,
+            outerRadius = outerR,
+            camLonDeg = camLon,
+            camLatDeg = camLat,
+            connected = connected,
+        )
+        latestFlags.clear()
+        latestFlags.addAll(projectedFlags)
+
+        val poleStroke = (sphereR * 0.011f).coerceIn(1.5f, 2.8f)
+        val anchorRadius = (sphereR * 0.016f).coerceIn(2f, 3.8f)
+        for (marker in projectedFlags) {
+            val markerAlpha = marker.alpha
+            val markerPoleColor = (if (marker.isSelected) highlightColor else poleColor)
+                .copy(alpha = (0.88f * markerAlpha).coerceIn(0f, 1f))
+            drawCircle(
+                color = markerPoleColor,
+                radius = anchorRadius,
+                center = Offset(marker.baseX, marker.baseY),
+            )
+            drawLine(
+                color = markerPoleColor,
+                start = Offset(marker.baseX, marker.baseY),
+                end = Offset(marker.tipX, marker.tipY),
+                strokeWidth = poleStroke,
+            )
+
+            val halfW = marker.flagWidth * 0.5f
+            val halfH = marker.flagHeight * 0.5f
+            val flagCorner = marker.flagHeight * 0.16f
+            val bmp = FlagRenderer.getFlagBitmap(marker.code, isDark = isDark)
+            val native = drawContext.canvas.nativeCanvas
+            native.save()
+            native.translate(marker.tipX, marker.tipY)
+            native.rotate(marker.rotationDeg)
+            flagShadowRect.set(-halfW, -halfH + 2.5f, halfW, halfH + 2.5f)
+            bitmapPaint.color = flagShadowColor.copy(alpha = flagShadowColor.alpha * markerAlpha).toArgb()
+            bitmapPaint.alpha = (flagShadowColor.alpha * markerAlpha * 255).toInt()
+            native.drawRoundRect(flagShadowRect, flagCorner, flagCorner, bitmapPaint)
+
+            bitmapPaint.alpha = (markerAlpha * 255).toInt()
+            flagDestRect.set(-halfW, -halfH, halfW, halfH)
+            native.drawBitmap(bmp, null, flagDestRect, bitmapPaint)
+            native.restore()
+        }
+
+        // Selected country teardrop pin + label on top
         if (country != null && pinZ > 0.08f) {
             val pinAlpha = ((pinZ - 0.08f) / 0.22f).coerceIn(0f, 1f)
-            val pinSize = sphereR * 0.092f
+            val pinSize = sphereR * 0.088f
             drawTeardropPin(
                 tipX = pinX,
                 tipY = pinY,
@@ -381,23 +495,12 @@ fun GlobeCanvas(
                 path = pinPath,
             )
 
-            val flag = CountryResolver.flagEmoji(country.code)
-            if (flag.isNotEmpty()) {
-                flagPaint.textSize = sphereR * (if (connected) 0.165f else 0.135f)
-                flagPaint.alpha = (pinAlpha * 255).toInt()
-                drawContext.canvas.nativeCanvas.drawText(
-                    flag,
-                    pinX + pinSize * 0.95f,
-                    pinY - pinSize * 0.20f,
-                    flagPaint,
-                )
-            }
-            if (!connected && countryLabel.isNotEmpty()) {
-                val labelTextSize = sphereR * 0.095f
-                val labelY = pinY + sphereR * 0.125f
+            if (countryLabel.isNotEmpty()) {
+                val labelTextSize = sphereR * 0.098f
+                val labelY = pinY + sphereR * 0.115f
                 labelHaloPaint.textSize = labelTextSize
-                labelHaloPaint.strokeWidth = 3.dp.toPx()
-                labelHaloPaint.color = sphereColors[1].copy(alpha = 0.85f * pinAlpha).toArgb()
+                labelHaloPaint.strokeWidth = 3.2.dp.toPx()
+                labelHaloPaint.color = sphereColors[1].copy(alpha = 0.88f * pinAlpha).toArgb()
                 drawContext.canvas.nativeCanvas.drawText(
                     countryLabel,
                     pinX,
@@ -405,7 +508,7 @@ fun GlobeCanvas(
                     labelHaloPaint,
                 )
                 labelPaint.textSize = labelTextSize
-                labelPaint.color = labelColor.copy(alpha = pinAlpha * 0.94f).toArgb()
+                labelPaint.color = labelColor.copy(alpha = pinAlpha * 0.96f).toArgb()
                 drawContext.canvas.nativeCanvas.drawText(
                     countryLabel,
                     pinX,

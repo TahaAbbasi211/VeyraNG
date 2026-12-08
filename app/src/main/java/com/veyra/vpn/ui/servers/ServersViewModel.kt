@@ -9,6 +9,7 @@ import com.veyra.vpn.data.subscription.ImportAnalyzer
 import com.veyra.vpn.data.subscription.ImportInput
 import com.veyra.vpn.domain.model.CountryResolver
 import com.veyra.vpn.domain.model.Server
+import com.veyra.vpn.domain.model.ServerAutoPingPolicy
 import com.veyra.vpn.domain.model.ServerOrigin
 import com.veyra.vpn.domain.model.ServerSelector
 import com.veyra.vpn.domain.model.ServerSwitchPolicy
@@ -32,6 +33,7 @@ data class ServerGroup(
 
 data class ServersUiState(
     val groups: List<ServerGroup> = emptyList(),
+    val servers: List<Server> = emptyList(),
     val manualServers: List<Server> = emptyList(),
     val totalCount: Int = 0,
     val totalServerCount: Int = 0,
@@ -54,9 +56,11 @@ class ServersViewModel(
     private val query = MutableStateFlow("")
     private val messagesChannel = Channel<String>(Channel.BUFFERED)
     val messages = messagesChannel.receiveAsFlow()
+    @Volatile private var lastTestCompletedAtMillis: Long? = null
 
     private data class BaseState(
         val groups: List<ServerGroup>,
+        val servers: List<Server>,
         val manualServers: List<Server>,
         val totalCount: Int,
         val totalServerCount: Int,
@@ -86,6 +90,7 @@ class ServersViewModel(
         )
         BaseState(
             groups = result.groups,
+            servers = result.groups.flatMap { it.servers },
             manualServers = result.manualServers,
             totalCount = result.totalCount,
             totalServerCount = servers.size,
@@ -107,6 +112,7 @@ class ServersViewModel(
     val state: StateFlow<ServersUiState> = combine(baseState, subscriptionState) { base, subscription ->
         ServersUiState(
             groups = base.groups,
+            servers = base.servers,
             manualServers = base.manualServers,
             totalCount = base.totalCount,
             totalServerCount = base.totalServerCount,
@@ -144,9 +150,35 @@ class ServersViewModel(
         }
     }
 
+    fun onServersScreenEntered(nowMillis: Long = System.currentTimeMillis()) {
+        if (
+            !ServerAutoPingPolicy.shouldAutoTest(
+                servers = serverRepository.servers.value,
+                isTesting = serverRepository.isTesting.value,
+                isImporting = serverRepository.isImporting.value,
+                lastCompletedAtMillis = lastTestCompletedAtMillis,
+                nowMillis = nowMillis,
+            )
+        ) {
+            return
+        }
+        viewModelScope.launch {
+            if (serverRepository.isTesting.value) return@launch
+            try {
+                serverRepository.testAll()
+            } finally {
+                lastTestCompletedAtMillis = System.currentTimeMillis()
+            }
+        }
+    }
+
     fun testAll() {
         viewModelScope.launch {
-            val success = serverRepository.testAll()
+            val success = try {
+                serverRepository.testAll()
+            } finally {
+                lastTestCompletedAtMillis = System.currentTimeMillis()
+            }
             messagesChannel.send(
                 context.getString(if (success) R.string.servers_refreshed else R.string.servers_refresh_failed),
             )
@@ -162,9 +194,13 @@ class ServersViewModel(
         }
         viewModelScope.launch {
             when (val result = serverRepository.importSubscription(url)) {
-                is SubscriptionImportResult.Success -> messagesChannel.send(
-                    context.getString(R.string.servers_import_success, result.imported),
-                )
+                is SubscriptionImportResult.Success -> {
+                    lastTestCompletedAtMillis = null
+                    messagesChannel.send(
+                        context.getString(R.string.servers_import_success, result.imported),
+                    )
+                    onServersScreenEntered()
+                }
                 is SubscriptionImportResult.Failure -> messagesChannel.send(result.message)
             }
         }
