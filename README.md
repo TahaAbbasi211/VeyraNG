@@ -10,13 +10,13 @@ advertising, no tracking SDKs.
 > **Naming note:** The Android application is branded **Veyra** (configured in
 > `brand.properties`), while this GitHub repository is named **VeyraNG**.
 
-## Download (`v0.2.1`)
+## Download (`v0.2.2`)
 
 Download the latest signed APK from **[GitHub Releases](https://github.com/TahaAbbasi211/VeyraNG/releases/latest)**:
 
-- **`Veyra-v0.2.1-arm64-v8a.apk`** — recommended for most modern Android phones (64-bit ARM)
-- **`Veyra-v0.2.1-armeabi-v7a.apk`** — older 32-bit ARM devices
-- **`Veyra-v0.2.1-x86_64.apk`** / **`Veyra-v0.2.1-x86.apk`** — emulators and x86 tablets
+- **`Veyra-v0.2.2-arm64-v8a.apk`** — recommended for most modern Android phones (64-bit ARM)
+- **`Veyra-v0.2.2-armeabi-v7a.apk`** — older 32-bit ARM devices
+- **`Veyra-v0.2.2-x86_64.apk`** / **`Veyra-v0.2.2-x86.apk`** — emulators and x86 tablets
 
 
 ## Screenshots
