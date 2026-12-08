@@ -5,6 +5,28 @@ All notable changes to **Veyra** (**VeyraNG**) are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 uses semantic-style versioning starting from `0.1`.
 
+## [0.2.2] - 2026-12-08
+
+### Added
+- **Multi-country flag pins on the 3D globe**: All available server countries now appear on
+  radial flagpoles across the globe (`GlobeMarkerLayout`, `GlobeCanvas`, `HomeViewModel`), with
+  deterministic anti-overlap fanning, depth sorting, and tap-to-select country support.
+- **Crisp vector country flags (`FlagRenderer` & `CountryFlag`)**: Replaced emoji-only flag
+  badges with sharp 3:2 official-color vector flags cached as bitmaps for 60 FPS globe drawing
+  and compact server cards.
+- **Automatic latency ping on entering Servers**: Entering the **Servers** screen automatically
+  measures all testable servers with smart cooldown and untested-server detection
+  (`ServerAutoPingPolicy`, `ServersViewModel`), showing compact inline spinners without layout jumps.
+- New unit test suites `ServerAutoPingPolicyTest` and `GlobeMarkerLayoutTest`, plus expanded
+  `CountryResolverTest` coverage (`BE 1`, `IT 2`, `AT 01`, `NO 3`, `stripLeadingFlagEmoji`).
+
+### Changed
+- **Compact Servers UI (`ServersScreen`)**: Replaced verbose per-country group headers with a
+  unified `Your servers` / `سرورهای شما` list, tighter 9 dp spacing, single-line rows, and inset
+  pressed styling with blue checkmark indicators for the selected item.
+- Improved `CountryResolver` accuracy for numbered ambiguous ISO tokens and leading flag emoji
+  stripping.
+
 ## [0.2.1] - 2026-12-07
 
 ### Fixed
